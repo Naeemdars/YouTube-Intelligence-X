@@ -79,34 +79,45 @@
     const { data, error } = await client.auth.getSession();
     if (error) showMessage(error.message, true);
     await updateSession(data?.session || null);
-    client.auth.onAuthStateChange((_event, session) => {\n      // Defer Supabase calls until after its auth callback releases the internal lock.\n      queueMicrotask(() => updateSession(session));\n    });
+    client.auth.onAuthStateChange((_event, session) => {
+      // Defer Supabase calls until after its auth callback releases the internal lock.
+      queueMicrotask(() => updateSession(session));
+    });
   }
   $("#signup-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!client) return showMessage("Workspace is still connecting. Please retry.", true);
+    if (!client) return showMessage("Workspace is still connecting. Please refresh and retry.", true);
     showMessage("Creating your account…");
-    const { data, error } = await client.auth.signUp({
-      email: $("#signup-email").value.trim(),
-      password: $("#signup-password").value
-    });
-    if (error) return showMessage(error.message, true);
-    if (data.session) {
-      await updateSession(data.session);
-      showMessage("Account created and signed in.");
-    } else {
-      showMessage("Account request received. Check your email for the confirmation link, then sign in.");
+    try {
+      const { data, error } = await client.auth.signUp({
+        email: $("#signup-email").value.trim(),
+        password: $("#signup-password").value
+      });
+      if (error) return showMessage(error.message, true);
+      if (data.session) {
+        await updateSession(data.session);
+        showMessage("Account created and signed in.");
+      } else {
+        showMessage("Signup request received. If email confirmation is enabled, check your inbox. If no email arrives, wait before retrying because email sending is rate-limited.");
+      }
+    } catch (error) {
+      showMessage(error.message || "Signup failed. Please try again later.", true);
     }
   });
   $("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!client) return showMessage("Workspace is still connecting. Please retry.", true);
+    if (!client) return showMessage("Workspace is still connecting. Please refresh and retry.", true);
     showMessage("Signing in…");
-    const { data, error } = await client.auth.signInWithPassword({
-      email: $("#login-email").value.trim(),
-      password: $("#login-password").value
-    });
-    if (error) return showMessage(error.message, true);
-    await updateSession(data.session);
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: $("#login-email").value.trim(),
+        password: $("#login-password").value
+      });
+      if (error) return showMessage(error.message, true);
+      await updateSession(data.session);
+    } catch (error) {
+      showMessage(error.message || "Sign in failed. Please try again later.", true);
+    }
   });
   $("#signout-button").addEventListener("click", async () => {
     if (!client) return;
