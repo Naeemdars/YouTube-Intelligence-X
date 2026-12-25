@@ -79,7 +79,7 @@
     const { data, error } = await client.auth.getSession();
     if (error) showMessage(error.message, true);
     await updateSession(data?.session || null);
-    client.auth.onAuthStateChange((_event, session) => updateSession(session));
+    client.auth.onAuthStateChange((_event, session) => {\n      // Defer Supabase calls until after its auth callback releases the internal lock.\n      queueMicrotask(() => updateSession(session));\n    });
   }
   $("#signup-form").addEventListener("submit", async (event) => {
     event.preventDefault();
