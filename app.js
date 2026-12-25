@@ -27,7 +27,7 @@
   const reportsEmpty = $("#reports-empty");
   let client = null;
 
-  function showMessage(text, isError = false) {
+  function showFormFeedback(id, text, isError = false) {\n    const el = document.getElementById(id);\n    if (!el) return;\n    el.textContent = text;\n    el.classList.toggle("error-text", isError);\n  }\n  function showMessage(text, isError = false) {
     authMessage.textContent = text;
     authMessage.classList.toggle("error-text", isError);
   }
@@ -86,37 +86,52 @@
   }
   $("#signup-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!client) return showMessage("Workspace is still connecting. Please refresh and retry.", true);
-    showMessage("Creating your account…");
+    if (!client) { showFormFeedback("signup-feedback", "Secure connection is not ready. Refresh this page and retry.", true); return; }
+    showFormFeedback("signup-feedback", "Creating account…");
+    const submitButton = event.currentTarget.querySelector("button[type=submit]");
+    submitButton.disabled = true;
     try {
       const { data, error } = await client.auth.signUp({
         email: $("#signup-email").value.trim(),
         password: $("#signup-password").value
       });
-      if (error) return showMessage(error.message, true);
-      if (data.session) {
+      if (error) {
+        showFormFeedback("signup-feedback", error.message, true);
+        showMessage(error.message, true);
+      } else if (data.session) {
         await updateSession(data.session);
-        showMessage("Account created and signed in.");
+        showFormFeedback("signup-feedback", "Account created and signed in.");
       } else {
-        showMessage("Signup request received. If email confirmation is enabled, check your inbox. If no email arrives, wait before retrying because email sending is rate-limited.");
+        showFormFeedback("signup-feedback", "Signup request sent. Check your inbox for a confirmation email. If the service reports an email rate limit, wait before trying again.");
       }
     } catch (error) {
-      showMessage(error.message || "Signup failed. Please try again later.", true);
+      showFormFeedback("signup-feedback", error.message || "Signup failed. Please try later.", true);
+    } finally {
+      submitButton.disabled = false;
     }
   });
   $("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!client) return showMessage("Workspace is still connecting. Please refresh and retry.", true);
-    showMessage("Signing in…");
+    if (!client) { showFormFeedback("login-feedback", "Secure connection is not ready. Refresh this page and retry.", true); return; }
+    showFormFeedback("login-feedback", "Signing in…");
+    const submitButton = event.currentTarget.querySelector("button[type=submit]");
+    submitButton.disabled = true;
     try {
       const { data, error } = await client.auth.signInWithPassword({
         email: $("#login-email").value.trim(),
         password: $("#login-password").value
       });
-      if (error) return showMessage(error.message, true);
-      await updateSession(data.session);
+      if (error) {
+        showFormFeedback("login-feedback", error.message, true);
+        showMessage(error.message, true);
+      } else {
+        await updateSession(data.session);
+        showFormFeedback("login-feedback", "Signed in successfully.");
+      }
     } catch (error) {
-      showMessage(error.message || "Sign in failed. Please try again later.", true);
+      showFormFeedback("login-feedback", error.message || "Sign in failed. Please try later.", true);
+    } finally {
+      submitButton.disabled = false;
     }
   });
   $("#signout-button").addEventListener("click", async () => {
