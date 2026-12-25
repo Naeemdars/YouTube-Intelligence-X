@@ -27,8 +27,8 @@
     <section class="account-panel" aria-labelledby="account-title">
       <div class="account-copy"><p class="eyebrow">YOUR WORKSPACE</p><h2 id="account-title">Sign in to save your research</h2><p class="account-sub">Create an account or sign in to view your saved reports. Your records are protected by database row-level security.</p></div>
       <div id="auth-forms" class="auth-forms">
-        <form id="signup-form" class="auth-form"><h3>Create account</h3><input id="signup-email" type="email" autocomplete="email" placeholder="Email address" required><input id="signup-password" type="password" autocomplete="new-password" minlength="8" placeholder="Password (8+ characters)" required><button type="submit">Create account</button></form>
-        <form id="login-form" class="auth-form"><h3>Welcome back</h3><input id="login-email" type="email" autocomplete="email" placeholder="Email address" required><input id="login-password" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Sign in</button></form>
+        <form id="signup-form" class="auth-form"><h3>Create account</h3><input id="signup-email" type="email" autocomplete="email" placeholder="Email address" required><input id="signup-password" type="password" autocomplete="new-password" minlength="8" placeholder="Password (8+ characters)" required><button type="submit">Create account</button><p id="signup-feedback" class="form-feedback" role="status" aria-live="polite"></p></form>
+        <form id="login-form" class="auth-form"><h3>Welcome back</h3><input id="login-email" type="email" autocomplete="email" placeholder="Email address" required><input id="login-password" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Sign in</button><p id="login-feedback" class="form-feedback" role="status" aria-live="polite"></p></form>
       </div>
       <div id="account-state" class="account-state" hidden><div><b id="signed-in-label">Signed in</b><p id="signed-in-email"></p></div><button id="signout-button" class="secondary-button" type="button">Sign out</button></div>
       <p id="auth-message" class="hint" role="status" aria-live="polite">Connecting securely to your workspace…</p>
@@ -55,6 +55,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
