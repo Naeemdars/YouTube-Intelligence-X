@@ -27,7 +27,13 @@
   const reportsEmpty = $("#reports-empty");
   let client = null;
 
-  function showFormFeedback(id, text, isError = false) {\n    const el = document.getElementById(id);\n    if (!el) return;\n    el.textContent = text;\n    el.classList.toggle("error-text", isError);\n  }\n  function showMessage(text, isError = false) {
+  function showFormFeedback(id, text, isError = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("error-text", isError);
+  }
+  function showMessage(text, isError = false) {
     authMessage.textContent = text;
     authMessage.classList.toggle("error-text", isError);
   }
