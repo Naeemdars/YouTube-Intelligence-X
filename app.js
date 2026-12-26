@@ -70,7 +70,7 @@
   if (compareForm) {
     compareForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const channels = compareInput.value.split(/\\n|,/).map(value => value.trim()).filter(Boolean);
+      const channels = compareInput.value.split(/[\n,]/).map(value => value.trim()).filter(Boolean);
       if (channels.length < 2 || channels.length > 5) {
         compareMessage.textContent = "Enter between 2 and 5 channel URLs or @handles, one per line.";
         compareResults.replaceChildren();
