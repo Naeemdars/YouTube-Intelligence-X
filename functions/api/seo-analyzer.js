@@ -55,6 +55,50 @@ function parseReport(raw) {
   return null;
 }
 
+
+function parseTextReport(raw) {
+  const text = String(raw || "").replace(/\r/g, "").trim();
+  const headings = {
+    assessment: ["overall assessment", "assessment"],
+    titleFeedback: ["title feedback", "title improvements"],
+    descriptionFeedback: ["description feedback", "description improvements"],
+    keywordStrategy: ["keyword strategy"],
+    recommendedTags: ["recommended tags", "tags"],
+    suggestedTitle: ["suggested title", "optimized title"],
+    improvedDescription: ["improved description", "rewritten description"],
+    priorityActions: ["priority actions", "action plan", "next steps"]
+  };
+  const lines = text.split("\n");
+  const found = {};
+  let current = null;
+  for (const line of lines) {
+    const clean = line.trim().replace(/^#{1,6}\s*/, "").replace(/^\*\*/, "").replace(/\*\*:?$/, "").replace(/:$/, "").trim().toLowerCase();
+    let matched = null;
+    for (const [key, names] of Object.entries(headings)) {
+      if (names.includes(clean)) { matched = key; break; }
+    }
+    if (matched) { current = matched; found[current] = []; continue; }
+    if (current) found[current].push(line.replace(/^\s*[-*•]\s*/, "").trim());
+  }
+  const value = key => (found[key] || []).join("\n").trim();
+  const scoreMatch = text.match(/(?:seo\s*)?(?:score|rating)\s*[:=-]?\s*(\d{1,3})\s*(?:\/\s*100)?/i) ||
+    text.match(/\b(\d{1,3})\s*\/\s*100\b/);
+  const tagsText = value("recommendedTags");
+  const actionsText = value("priorityActions");
+  return {
+    score: scoreMatch ? Math.min(100, Number(scoreMatch[1])) : 0,
+    verdict: (text.match(/verdict\s*[:=-]\s*(.+)/i) || [])[1]?.trim() || "Text report generated",
+    assessment: value("assessment") || text.slice(0, 3000),
+    titleFeedback: value("titleFeedback"),
+    descriptionFeedback: value("descriptionFeedback"),
+    keywordStrategy: value("keywordStrategy"),
+    recommendedTags: tagsText ? tagsText.split(/[,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 15) : [],
+    suggestedTitle: value("suggestedTitle"),
+    improvedDescription: value("improvedDescription"),
+    priorityActions: actionsText ? actionsText.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 6) : []
+  };
+}
+
 export async function onRequestPost({ request, env }) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
@@ -73,7 +117,7 @@ export async function onRequestPost({ request, env }) {
   const keyword = String(body.keyword || "").trim().slice(0, 100);
   if (!title || !description || !keyword) return json({ error: "Title, description and primary keyword are required." }, 400);
 
-  const system = "You are a careful YouTube metadata and discoverability consultant. Return exactly one valid JSON object and nothing else. Do not use Markdown fences or introductory text. Required keys: score (integer 0-100), verdict (string), assessment (string), titleFeedback (string), descriptionFeedback (string), keywordStrategy (string), recommendedTags (array of 8-15 strings), suggestedTitle (string), improvedDescription (string), priorityActions (array of 3-6 strings). Do not promise rankings, views or traffic. Do not claim tags are a major ranking factor. Avoid keyword stuffing and misleading clickbait.";
+  const system = "You are a careful YouTube metadata and discoverability consultant. Return a plain-text report using every exact heading requested by the user, each on its own line. Include a numeric SEO score out of 100 and a verdict. Do not promise rankings, views or traffic. Do not claim tags are a major ranking factor. Avoid keyword stuffing and misleading clickbait.";
   const prompt = "Analyze this YouTube metadata. Primary search phrase: " + keyword + "\nTITLE: " + title + "\nDESCRIPTION: " + description + "\nCURRENT TAGS: " + (tags || "Not provided") + "\nScore metadata quality, not predicted algorithm ranking. Check clarity, relevance, natural keyword placement, viewer intent, readability and usefulness. Keep the suggested title accurate and about 60-70 characters where practical. Make the improved description natural and useful. Return the required JSON object only.";
 
   try {
@@ -81,10 +125,9 @@ export async function onRequestPost({ request, env }) {
       messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
       max_tokens: 3000,
       temperature: 0.1,
-      response_format: { type: "json_object" }
     });
     const raw = collectText(result);
-    let analysis = parseReport(raw);
+    let analysis = parseReport(raw) || parseTextReport(raw);
     if (!analysis && raw.trim()) {
       analysis = {
         score: 0,
