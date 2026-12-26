@@ -1,5 +1,5 @@
 const SUPABASE_URL = "https://ctdaqlfqtixvhgddqeus.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_V6URQQ0EEJMP5XTkIh7i3Q_wbe7SP1";
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0ZGFxbGZxdGl4dmhnZGRxZXVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDA4NTMsImV4cCI6MjExMzc3Njg1M30.NdP86CwngcQzwGtloZL6na6nMws2EyZL-Wy-m-Bm9L8";
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
 function extractText(result) {
