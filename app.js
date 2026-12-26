@@ -302,6 +302,147 @@
     });
   }
 
+
+  // Title & Thumbnail Studio: template-led concepts that work without a paid AI API.
+  const studioForm = $("#studio-form");
+  const studioMessage = $("#studio-message");
+  const studioResults = $("#studio-results");
+  if (studioForm) {
+    studioForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const topic = $("#studio-topic").value.trim();
+      const audience = $("#studio-audience").value;
+      const format = $("#studio-format").value;
+      if (!topic) {
+        studioMessage.textContent = "Enter a video topic first.";
+        return;
+      }
+      const cleanTopic = topic.replace(/[.!?]+$/g, "");
+      const lowerTopic = cleanTopic.charAt(0).toLowerCase() + cleanTopic.slice(1);
+      const titleSets = {
+        experiment: [
+          "I Tried " + lowerTopic + "… Here's What Happened",
+          "I Tested " + lowerTopic + " So You Don't Have To",
+          "Can " + lowerTopic + " Actually Work?",
+          "The " + cleanTopic + " Challenge: What I Learned",
+          "I Gave Myself 7 Days to " + lowerTopic
+        ],
+        tutorial: [
+          "How to " + lowerTopic + " (Beginner-Friendly Guide)",
+          cleanTopic + ": The Simple Step-by-Step Method",
+          "Stop Making These Mistakes With " + lowerTopic,
+          "What I Wish I Knew Before " + lowerTopic,
+          "The Easiest Way to Understand " + lowerTopic
+        ],
+        review: [
+          "Is " + lowerTopic + " Really Worth It?",
+          cleanTopic + " Tested: The Honest Results",
+          "I Compared the Best Ways to " + lowerTopic,
+          "Before You Try " + lowerTopic, "The Truth About " + cleanTopic
+        ],
+        story: [
+          "The Untold Story Behind " + cleanTopic,
+          "How " + cleanTopic + " Changed Everything",
+          "What Really Happened With " + cleanTopic,
+          "Inside the World of " + cleanTopic,
+          "The Rise, the Struggle and the Lesson of " + cleanTopic
+        ],
+        list: [
+          "7 Things You Should Know About " + cleanTopic,
+          "5 Surprising Facts About " + cleanTopic,
+          "The 10 Biggest " + cleanTopic + " Mistakes",
+          "What Nobody Tells You About " + cleanTopic,
+          "The Most Important Lessons About " + cleanTopic
+        ]
+      };
+      const titles = titleSets[format].concat([
+        "I Didn't Expect This From " + cleanTopic,
+        cleanTopic + ": What Actually Matters?",
+        "The Biggest Myth About " + cleanTopic,
+        "A Beginner's Guide to " + cleanTopic,
+        "I Investigated " + cleanTopic + " and Found This"
+      ]).slice(0, 10);
+      const hooks = [
+        "Open with the most surprising result, then explain how you got there.",
+        "Show the common assumption first, then challenge it with evidence.",
+        "Create a clear before-and-after contrast viewers can understand instantly.",
+        "Set one measurable question and reveal the answer progressively.",
+        "Use a real example to make the topic feel practical and relatable."
+      ];
+      const visuals = [
+        "A close-up of the main subject on one side, with a clear contrasting result on the other.",
+        "A bold before-versus-after split screen with one unmistakable visual difference.",
+        "A curious reaction from an original presenter beside the key object or result.",
+        "A simple three-step visual story, with the final outcome made largest.",
+        "A dramatic wide shot with one focal subject and uncluttered negative space."
+      ];
+      const overlays = ["I TRIED IT", "REAL RESULTS", "BEFORE vs AFTER", "WORTH IT?", "THE TRUTH", "7 DAYS LATER", "I WAS WRONG", "WHAT CHANGED?", "BEGINNER GUIDE", "TESTED"];
+      const report = {
+        topic: cleanTopic, audience, format,
+        concepts: titles.map((title, index) => ({
+          title,
+          hook: hooks[index % hooks.length],
+          thumbnailConcept: visuals[index % visuals.length],
+          overlayText: overlays[index],
+          imagePrompt: "Create a high-contrast 16:9 YouTube thumbnail about " + cleanTopic + ". Audience: " + audience + ". Visual direction: " + visuals[index % visuals.length] + " Use expressive but natural emotion, strong subject separation, clean background, cinematic lighting, readable composition, and no logos or watermarks. Leave clear negative space for short overlay text: '" + overlays[index] + "'."
+        }))
+      };
+      studioResults.replaceChildren();
+      const heading = document.createElement("h3");
+      heading.className = "studio-subtitle";
+      heading.textContent = "10 title and thumbnail directions";
+      studioResults.append(heading);
+      report.concepts.forEach((concept, index) => {
+        const card = document.createElement("article");
+        card.className = "studio-card";
+        const top = document.createElement("div");
+        top.className = "studio-card-top";
+        const number = document.createElement("span");
+        number.className = "studio-number";
+        number.textContent = String(index + 1).padStart(2, "0");
+        const title = document.createElement("h3");
+        title.textContent = concept.title;
+        top.append(number, title);
+        const hook = document.createElement("p");
+        hook.innerHTML = "<b>Opening hook:</b> ";
+        hook.append(document.createTextNode(concept.hook));
+        const visual = document.createElement("p");
+        visual.innerHTML = "<b>Thumbnail concept:</b> ";
+        visual.append(document.createTextNode(concept.thumbnailConcept));
+        const overlay = document.createElement("p");
+        overlay.innerHTML = "<b>Overlay text:</b> ";
+        const overlayTag = document.createElement("span");
+        overlayTag.className = "studio-overlay";
+        overlayTag.textContent = concept.overlayText;
+        overlay.append(overlayTag);
+        const promptDetails = document.createElement("details");
+        const promptSummary = document.createElement("summary");
+        promptSummary.textContent = "View image-generation prompt";
+        const promptText = document.createElement("p");
+        promptText.className = "studio-prompt";
+        promptText.textContent = concept.imagePrompt;
+        const copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "studio-copy";
+        copy.textContent = "Copy image prompt";
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(concept.imagePrompt);
+            copy.textContent = "Copied";
+          } catch {
+            copy.textContent = "Select prompt to copy";
+          }
+        });
+        promptDetails.append(promptSummary, promptText, copy);
+        card.append(top, hook, visual, overlay, promptDetails);
+        studioResults.append(card);
+      });
+      studioMessage.textContent = "Created 10 concept directions for " + audience + ". These are creative starting points, not performance guarantees.";
+      const saved = await saveReport("Title Studio: " + cleanTopic, null, "title_thumbnail_studio", report);
+      if (saved) studioMessage.textContent += " Report saved to your account.";
+    });
+  }
+
   const authMessage = $("#auth-message");
   const authForms = $("#auth-forms");
   const accountState = $("#account-state");
