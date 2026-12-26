@@ -1,3 +1,4 @@
+const SUPABASE_URL = "https://ctdaqlfqtixvhgddqeus.supabase.co";
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 function extractText(result) {
   if (typeof result === "string") return result;
@@ -14,7 +15,7 @@ export async function onRequestPost({ request, env }) {
   const token = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Sign in to use Revenue Planner." }, 401);
   try {
-    const auth = await fetch(env.SUPABASE_URL + "/auth/v1/user", { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: "Bearer " + token } });
+    const auth = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: supabaseKey, authorization: "Bearer " + token } });
     if (!auth.ok) return json({ error: "Your session could not be verified. Please sign in again." }, auth.status === 401 ? 401 : 502);
   } catch { return json({ error: "Could not verify your account session." }, 502); }
   let body;
