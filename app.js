@@ -1038,7 +1038,7 @@
       channel_id: channelId || null,
       channel_name: channelName,
       report_type: reportType,
-      data_source: "youtube_public",
+      data_source: reportType === "retention_analyst" ? "user_supplied_script_ai" : "youtube_public",
       report
     }).select("id").single();
     if (error) {
