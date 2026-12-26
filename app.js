@@ -1030,6 +1030,96 @@
     });
   }
 
+
+  // Revenue Planner: monetization paths matched to public channel signals and creator stage.
+  const revenueForm = $("#revenue-form");
+  const revenueMessage = $("#revenue-message");
+  const revenueResults = $("#revenue-results");
+  if (revenueForm) {
+    revenueForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const channel = $("#revenue-channel").value.trim();
+      const niche = $("#revenue-niche").value.trim();
+      const audience = $("#revenue-audience").value.trim();
+      const market = $("#revenue-market").value;
+      const stage = $("#revenue-stage").value;
+      if (!channel || !(/^@?[A-Za-z0-9._-]{2,}$/.test(channel) || /^UC[A-Za-z0-9_-]{20,}$/.test(channel) || /^https?:\\/\\/(www\\.)?(youtube\\.com|m\\.youtube\\.com)\\//i.test(channel))) {
+        revenueMessage.textContent = "Enter a valid YouTube channel URL, channel ID or @handle.";
+        return;
+      }
+      if (!client) {
+        revenueMessage.textContent = "Secure sign-in is still loading. Refresh the page and try again.";
+        return;
+      }
+      let { data: sessionData } = await client.auth.getSession();
+      let token = sessionData?.session?.access_token;
+      if (!token) {
+        const refreshed = await client.auth.refreshSession();
+        token = refreshed.data?.session?.access_token || null;
+      }
+      if (!token) {
+        revenueMessage.textContent = "Please sign in again before using Revenue Planner.";
+        return;
+      }
+      const button = revenueForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      revenueMessage.textContent = "Reviewing the channel and matching monetization options to its content…";
+      revenueResults.replaceChildren();
+      try {
+        const requestPlan = accessToken => fetch("/api/revenue-planner", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+          body: JSON.stringify({ channel, niche, audience, market, stage })
+        });
+        let response = await requestPlan(token);
+        if (response.status === 401) {
+          const refreshed = await client.auth.refreshSession();
+          const freshToken = refreshed.data?.session?.access_token;
+          if (freshToken) response = await requestPlan(freshToken);
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Revenue plan generation failed.");
+        const report = document.createElement("article");
+        report.className = "revenue-report";
+        const heading = document.createElement("h3");
+        heading.textContent = "Monetization roadmap for " + result.channel.title;
+        const meta = document.createElement("p");
+        meta.className = "hint";
+        meta.textContent = result.sampleSize + " recent public uploads reviewed · " + result.stageLabel + " · Audience market: " + result.marketLabel;
+        const metrics = document.createElement("div");
+        metrics.className = "revenue-metrics";
+        [
+          ["Subscribers", result.publicMetrics.subscribersHidden ? "Hidden" : Number(result.publicMetrics.subscribers || 0).toLocaleString()],
+          ["Average recent views", Number(result.publicMetrics.averageRecentViews || 0).toLocaleString()],
+          ["Recent engagement", result.publicMetrics.engagementRate + "%"]
+        ].forEach(([label, value]) => {
+          const item = document.createElement("div");
+          item.className = "revenue-metric";
+          const strong = document.createElement("b");
+          strong.textContent = value;
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          item.append(strong, caption);
+          metrics.append(item);
+        });
+        const body = document.createElement("pre");
+        body.textContent = result.plan;
+        report.append(heading, meta, metrics, body);
+        revenueResults.append(report);
+        const saved = await saveReport("Revenue plan: " + result.channel.title, result.channel.id, "revenue_plan", {
+          channel: result.channel, niche, audience, market, stage, sampleSize: result.sampleSize,
+          publicMetrics: result.publicMetrics, recentVideos: result.recentVideos, plan: result.plan,
+          model: result.model, methodology: result.methodology, generatedAt: result.generatedAt
+        });
+        revenueMessage.textContent = "Revenue plan complete." + (saved ? " Report saved to your account." : " Sign in to save this report.");
+      } catch (error) {
+        revenueMessage.textContent = error.message || "Revenue plan failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   // Retention Analyst: AI-assisted script audit, not private retention measurement.
   const retentionForm = $("#retention-form");
   const retentionMessage = $("#retention-message");
