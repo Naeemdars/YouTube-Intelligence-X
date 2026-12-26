@@ -1,5 +1,5 @@
 const SUPABASE_URL = "https://ctdaqlfqtixvhgddqeus.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_V6URQQ0EEJMP5XTkIh7i3Q_wbe7SPN1";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_V6URQQ0EEJMP5XTkIh7i3Q_wbe7SP1N";
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
 function collectText(value) {
