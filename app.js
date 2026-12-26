@@ -53,6 +53,8 @@
       }
       lines.push("", "Data source: " + result.source);
       message.textContent = lines.join("\n");
+      const saved = await saveReport(result.channel.title, result.channel.id, "channel_audit", result);
+      if (saved) message.textContent += "\n\n✓ Report saved to your account.";
     } catch (error) {
       message.textContent = error.message || "Audit failed. Please try again.";
     } finally {
@@ -289,7 +291,9 @@
         note.className = "hint";
         note.textContent = result.analysisNote;
         opportunityResults.append(note);
-        opportunityMessage.textContent = "Opportunity scan complete. Review the signals and choose ideas that fit your audience.";
+        const saved = await saveReport("Opportunity scan: " + result.channels.length + " channels", null, "video_opportunity", result);
+        opportunityMessage.textContent = "Opportunity scan complete. Review the signals and choose ideas that fit your audience." +
+          (saved ? " Report saved to your account." : " Sign in to save this report.");
       } catch (error) {
         opportunityMessage.textContent = error.message || "Opportunity analysis failed. Please try again.";
       } finally {
@@ -305,6 +309,27 @@
   const reportsList = $("#reports-list");
   const reportsEmpty = $("#reports-empty");
   let client = null;
+
+  async function saveReport(channelName, channelId, reportType, report) {
+    if (!client) return false;
+    const { data: sessionData } = await client.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) return false;
+    const { error } = await client.from("channel_reports").insert({
+      user_id: user.id,
+      channel_id: channelId || null,
+      channel_name: channelName,
+      report_type: reportType,
+      data_source: "youtube_public",
+      report
+    });
+    if (error) {
+      console.error("Could not save report:", error.message);
+      return false;
+    }
+    try { await loadReports(user); } catch (error) { console.error("Could not refresh saved reports:", error); }
+    return true;
+  }
 
   function showFormFeedback(id, text, isError = false) {
     const el = document.getElementById(id);
@@ -323,7 +348,7 @@
   }
   async function loadReports(user) {
     const { data, error } = await client.from("channel_reports")
-      .select("id, channel_name, report_type, data_source, created_at")
+      .select("id, channel_name, report_type, data_source, report, created_at")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
     if (error) throw error;
     reportsList.replaceChildren();
@@ -336,7 +361,14 @@
       const meta = document.createElement("span");
       meta.textContent = report.report_type.replaceAll("_", " ") + " · " +
         report.data_source + " · " + new Date(report.created_at).toLocaleDateString();
-      item.append(title, meta);
+      const details = document.createElement("details");
+      details.className = "saved-report-details";
+      const summary = document.createElement("summary");
+      summary.textContent = "View report data";
+      const preview = document.createElement("pre");
+      preview.textContent = JSON.stringify(report.report, null, 2);
+      details.append(summary, preview);
+      item.append(title, meta, details);
       reportsList.append(item);
     });
   }
