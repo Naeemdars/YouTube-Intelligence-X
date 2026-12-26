@@ -24,6 +24,25 @@
       </form>
       <p id="form-message" class="hint">Public channel research only in this preview. No private account data is accessed.</p>
     </section>
+
+    <section class="niche-panel" aria-labelledby="niche-title">
+      <div class="section-heading"><div><p class="eyebrow">AUDIENCE DEMAND & COMPETITION</p><h2 id="niche-title">Niche Researcher</h2></div><span class="count">PUBLIC DATA</span></div>
+      <p class="niche-intro">Research a niche using recent public videos, creator competition, observed views-per-day and recurring subtopics. This is a directional opportunity check, not keyword search-volume data.</p>
+      <form id="niche-form" class="niche-form">
+        <label for="niche-input">Niche or topic</label>
+        <input id="niche-input" maxlength="100" placeholder="Example: AI tools for small businesses" required>
+        <div class="niche-fields">
+          <div><label for="niche-audience">Target audience (optional)</label><input id="niche-audience" maxlength="80" placeholder="Beginners, students, creators..."></div>
+          <div><label for="niche-region">Research region</label><select id="niche-region"><option value="">Worldwide</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="PK">Pakistan</option><option value="IN">India</option><option value="CA">Canada</option><option value="AU">Australia</option></select></div>
+        </div>
+        <label for="niche-days">Recent video window</label>
+        <select id="niche-days"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="180">Last 180 days</option><option value="365">Last 12 months</option></select>
+        <button type="submit">Research this niche</button>
+      </form>
+      <p id="niche-message" class="hint" role="status" aria-live="polite">Enter a niche to inspect demand and competition signals from public YouTube videos.</p>
+      <div id="niche-results" class="niche-results" aria-live="polite"></div>
+    </section>
+
     <section class="compare-panel" aria-labelledby="compare-title">
       <div class="section-heading"><div><p class="eyebrow">COMPETITOR INTELLIGENCE</p><h2 id="compare-title">Compare YouTube channels</h2></div><span class="count">2–5 CHANNELS</span></div>
       <p class="compare-intro">Add 2 to 5 channel URLs or @handles, one per line. Compare subscribers, total views, upload count, recent average views and public engagement.</p>
@@ -121,6 +140,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=35"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>
