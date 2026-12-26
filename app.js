@@ -1068,7 +1068,7 @@
       try {
         const requestPlan = accessToken => fetch("/api/revenue-planner", {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+          headers: { "content-type": "application/json", authorization: "Bearer " + accessToken, apikey: SUPABASE_PUBLISHABLE_KEY },
           body: JSON.stringify({ channel, niche, audience, market, stage })
         });
         let response = await requestPlan(token);
