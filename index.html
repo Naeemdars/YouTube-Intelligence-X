@@ -56,6 +56,9 @@
           <div><label for="studio-audience">Target audience</label><select id="studio-audience"><option value="beginners">Beginners</option><option value="curious viewers">Curious viewers</option><option value="fans and enthusiasts">Fans and enthusiasts</option><option value="busy professionals">Busy professionals</option><option value="students">Students</option></select></div>
           <div><label for="studio-format">Video format</label><select id="studio-format"><option value="experiment">Experiment / challenge</option><option value="tutorial">Tutorial / how-to</option><option value="review">Review / comparison</option><option value="story">Story / documentary</option><option value="list">List / facts</option></select></div>
         </div>
+        <label for="studio-competitors">Competitor channels (optional, 2–5)</label>
+        <textarea id="studio-competitors" rows="3" placeholder="@MrBeast&#10;@PewDiePie" aria-label="Competitor channels for title inspiration"></textarea>
+        <p class="hint">We'll scan recent public uploads and use standout title formats as inspiration.</p>
         <button type="submit">Create title & thumbnail concepts</button>
       </form>
       <p id="studio-message" class="hint" role="status" aria-live="polite">Tip: a specific topic produces stronger concepts than a broad niche name.</p>
@@ -92,6 +95,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
