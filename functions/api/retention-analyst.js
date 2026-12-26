@@ -19,7 +19,16 @@ export async function onRequestPost({ request, env }) {
     const auth = await fetch(SUPABASE_URL + "/auth/v1/user", {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, authorization: "Bearer " + token }
     });
-    if (!auth.ok) return json({ error: "Your session has expired. Sign in again." }, 401);
+    if (!auth.ok) {
+      let detail = {};
+      try { detail = await auth.json(); } catch {}
+      const code = String(detail.code || detail.error_code || "").slice(0, 80);
+      const message = String(detail.msg || detail.message || detail.error_description || "").slice(0, 180);
+      return json({
+        error: "Supabase session verification failed.",
+        diagnostic: { httpStatus: auth.status, code: code || null, message: message || null }
+      }, auth.status === 401 ? 401 : 502);
+    }
   } catch {
     return json({ error: "Could not verify your account session." }, 502);
   }
