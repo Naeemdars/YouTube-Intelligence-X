@@ -45,6 +45,22 @@
       <p id="opportunity-message" class="hint" role="status" aria-live="polite">Uses up to 20 recent public uploads per channel. No private YouTube Analytics access.</p>
       <div id="opportunity-results" class="opportunity-results" aria-live="polite"></div>
     </section>
+
+    <section class="studio-panel" aria-labelledby="studio-title">
+      <div class="section-heading"><div><p class="eyebrow">CREATIVE WORKSHOP</p><h2 id="studio-title">AI Title & Thumbnail Studio</h2></div><span class="count">10 CONCEPTS</span></div>
+      <p class="studio-intro">Turn a video topic into title directions, curiosity hooks, thumbnail concepts, overlay text and ready-to-use image prompts. This first version uses built-in creative templates, so it does not require a paid AI API.</p>
+      <form id="studio-form" class="studio-form">
+        <label for="studio-topic">Video topic</label>
+        <input id="studio-topic" maxlength="140" placeholder="Example: I built a tiny house in 7 days" required>
+        <div class="studio-fields">
+          <div><label for="studio-audience">Target audience</label><select id="studio-audience"><option value="beginners">Beginners</option><option value="curious viewers">Curious viewers</option><option value="fans and enthusiasts">Fans and enthusiasts</option><option value="busy professionals">Busy professionals</option><option value="students">Students</option></select></div>
+          <div><label for="studio-format">Video format</label><select id="studio-format"><option value="experiment">Experiment / challenge</option><option value="tutorial">Tutorial / how-to</option><option value="review">Review / comparison</option><option value="story">Story / documentary</option><option value="list">List / facts</option></select></div>
+        </div>
+        <button type="submit">Create title & thumbnail concepts</button>
+      </form>
+      <p id="studio-message" class="hint" role="status" aria-live="polite">Tip: a specific topic produces stronger concepts than a broad niche name.</p>
+      <div id="studio-results" class="studio-results" aria-live="polite"></div>
+    </section>
     <section class="account-panel" aria-labelledby="account-title">
       <div class="account-copy"><p class="eyebrow">YOUR WORKSPACE</p><h2 id="account-title">Sign in to save your research</h2><p class="account-sub">Create an account or sign in to view your saved reports. Your records are protected by database row-level security.</p></div>
       <div id="auth-forms" class="auth-forms">
@@ -76,6 +92,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
