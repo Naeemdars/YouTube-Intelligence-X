@@ -126,7 +126,7 @@
     <section class="revenue-panel" aria-labelledby="revenue-title">
       <div class="section-heading"><div><p class="eyebrow">CREATOR BUSINESS & MONETIZATION</p><h2 id="revenue-title">Revenue Planner</h2></div><span class="count">MONETIZATION ROADMAP</span></div>
       <p class="revenue-intro">Explore realistic ways to monetize a YouTube channel. Get options ranked for your content, audience and current stage, plus a practical 90-day action plan. No guaranteed earnings or made-up income estimates.</p>
-      <form id="revenue-form" class="revenue-form">
+      <form id="revenue-form" class="revenue-form" onsubmit="return false;">
         <label for="revenue-channel">Your YouTube channel URL or @handle</label>
         <input id="revenue-channel" maxlength="300" placeholder="Example: @YourChannel or youtube.com/@YourChannel" required>
         <div class="revenue-fields">
@@ -219,6 +219,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=50"></script>
+  <script src="app.js?v=51"></script>
 </body>
 </html>
