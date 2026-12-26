@@ -969,8 +969,8 @@
       const goal = $("#growth-goal").value;
       const audience = $("#growth-audience").value.trim();
       const capacity = $("#growth-capacity").value;
-      if (!channel || !validChannel(channel)) {
-        growthMessage.textContent = "Enter a valid YouTube channel URL or @handle.";
+      if (!channel || !(/^@?[A-Za-z0-9._-]{2,}$/.test(channel) || /^https?:\/\/(www\.)?(youtube\.com|m\.youtube\.com|youtu\.be)\//i.test(channel))) {
+        growthMessage.textContent = "Paste a YouTube video link, channel link, or @handle.";
         return;
       }
       if (!client) {
@@ -1008,16 +1008,16 @@
         const report = document.createElement("article");
         report.className = "growth-report";
         const heading = document.createElement("h3");
-        heading.textContent = "30-day growth strategy for " + result.channel.title;
+        heading.textContent = (result.selectedVideo ? "Video audit + channel growth strategy: " : "30-day growth strategy for ") + result.channel.title;
         const meta = document.createElement("p");
         meta.className = "hint";
-        meta.textContent = result.goalLabel + " · " + result.sampleSize + " recent public uploads reviewed · " + result.capacityLabel;
+        meta.textContent = (result.selectedVideo ? "Selected video: " + result.selectedVideo.title + " · " : "") + result.goalLabel + " · " + result.sampleSize + " recent public uploads reviewed · " + result.capacityLabel;
         const body = document.createElement("pre");
         body.textContent = result.strategy;
         report.append(heading, meta, body);
         growthResults.append(report);
         const saved = await saveReport("Growth strategy: " + result.channel.title, result.channel.id, "growth_strategy", {
-          channel: result.channel, goal, audience, capacity, sampleSize: result.sampleSize,
+          channel: result.channel, selectedVideo: result.selectedVideo || null, inputMode: result.inputMode, goal, audience, capacity, sampleSize: result.sampleSize,
           recentVideos: result.recentVideos, strategy: result.strategy, model: result.model,
           methodology: result.methodology, generatedAt: result.generatedAt
         });
