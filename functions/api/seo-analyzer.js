@@ -122,6 +122,29 @@ function parseTextReport(raw) {
   };
 }
 
+function normalizeKeywordTokens(value) {
+  const stop = new Set(["a", "an", "and", "are", "for", "from", "how", "in", "of", "on", "the", "to", "with", "your"]);
+  const aliases = { software: "tool", tools: "tool", editor: "tool", editors: "tool", editing: "edit", videos: "video", apps: "app" };
+  return String(value || "").toLowerCase().normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim().split(/\\s+/)
+    .map(token => aliases[token] || (token.endsWith("s") && token.length > 4 ? token.slice(0, -1) : token))
+    .filter(token => token && !stop.has(token));
+}
+
+function assessKeywordRelevance(keyword, title, description) {
+  const keywordTokens = [...new Set(normalizeKeywordTokens(keyword))];
+  const contentTokens = new Set(normalizeKeywordTokens(title + " " + description));
+  if (!keywordTokens.length) return { status: "unclear", coverage: 0 };
+  const matched = keywordTokens.filter(token => contentTokens.has(token)).length;
+  const coverage = Math.round((matched / keywordTokens.length) * 100);
+  return {
+    status: coverage >= 60 ? "relevant" : coverage >= 30 ? "partial" : "mismatch",
+    coverage
+  };
+}
+
 export async function onRequestPost({ request, env }) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
@@ -168,6 +191,31 @@ export async function onRequestPost({ request, env }) {
     analysis.recommendedTags = Array.isArray(analysis.recommendedTags) ? analysis.recommendedTags.map(String).slice(0, 15) : [];
     analysis.priorityActions = Array.isArray(analysis.priorityActions) ? analysis.priorityActions.map(String).slice(0, 6) : [];
     analysis.score = Math.max(0, Math.min(100, Number(analysis.score) || 0));
+
+    // Deterministic checks override contradictory model commentary.
+    const keywordCheck = assessKeywordRelevance(keyword, title, description);
+    const titleCharacterCount = [...title].length;
+    if (keywordCheck.status === "relevant") {
+      const mismatchPattern = /\\b(mismatch|does not match|unrelated|not match|not closely)\\b/i;
+      if (mismatchPattern.test(analysis.verdict)) analysis.verdict = "Good metadata quality; primary keyword is relevant";
+      if (mismatchPattern.test(analysis.assessment)) {
+        analysis.assessment = "The primary search phrase is relevant to the video topic based on the title and description. " + analysis.assessment.replace(/However,?[^.]*?(?:mismatch|does not match|unrelated)[^.]*\\.?/ig, "").trim();
+      }
+      if (mismatchPattern.test(analysis.keywordStrategy)) {
+        analysis.keywordStrategy = "The primary search phrase is relevant to the actual video topic. It shares " + keywordCheck.coverage + "% of its meaningful terms with the title and description. Keep it, and use close variations naturally where useful.";
+        analysis.score = Math.min(100, analysis.score + 5);
+      }
+    } else if (keywordCheck.status === "mismatch") {
+      analysis.keywordStrategy = "The primary search phrase appears unrelated to the actual video topic (only " + keywordCheck.coverage + "% meaningful-term overlap). Replace it with a phrase drawn from the title and description. Do not rewrite accurate metadata to target the unrelated phrase.";
+      analysis.score = Math.max(0, analysis.score - 5);
+    } else if (keywordCheck.status === "partial") {
+      analysis.keywordStrategy = "The primary search phrase has partial relevance (" + keywordCheck.coverage + "% meaningful-term overlap). Consider a closer phrase based on the title and description, but keep all metadata faithful to the actual video.";
+    }
+
+    const countNote = "Actual title length: " + titleCharacterCount + " characters (including spaces and punctuation). The 60–70 character range is only a flexible guideline, not a pass/fail rule.";
+    if (!/actual title length:/i.test(analysis.titleFeedback)) {
+      analysis.titleFeedback = (analysis.titleFeedback ? analysis.titleFeedback + " " : "") + countNote;
+    }
     if (!analysis.assessment && !analysis.titleFeedback && !analysis.descriptionFeedback) {
       return json({ error: "The AI returned an incomplete report. Please retry." }, 502);
     }
