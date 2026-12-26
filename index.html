@@ -34,6 +34,17 @@
       <p id="compare-message" class="hint" role="status" aria-live="polite">Public channel data only. Each channel is researched separately.</p>
       <div id="compare-results" class="compare-results" aria-live="polite"></div>
     </section>
+
+    <section class="opportunity-panel" aria-labelledby="opportunity-title">
+      <div class="section-heading"><div><p class="eyebrow">CONTENT OPPORTUNITY INTELLIGENCE</p><h2 id="opportunity-title">Video Opportunity Finder</h2></div><span class="count">2–5 CHANNELS</span></div>
+      <p class="opportunity-intro">Scan competitors' recent public uploads. Find unusually strong videos, repeated topics and title patterns, then turn those signals into 10 content ideas.</p>
+      <form id="opportunity-form" class="opportunity-form">
+        <textarea id="opportunity-input" rows="4" placeholder="@MrBeast&#10;@PewDiePie&#10;@Mrwhosetheboss" aria-label="Competitor channels for opportunity research" required></textarea>
+        <button type="submit">Find video opportunities</button>
+      </form>
+      <p id="opportunity-message" class="hint" role="status" aria-live="polite">Uses up to 20 recent public uploads per channel. No private YouTube Analytics access.</p>
+      <div id="opportunity-results" class="opportunity-results" aria-live="polite"></div>
+    </section>
     <section class="account-panel" aria-labelledby="account-title">
       <div class="account-copy"><p class="eyebrow">YOUR WORKSPACE</p><h2 id="account-title">Sign in to save your research</h2><p class="account-sub">Create an account or sign in to view your saved reports. Your records are protected by database row-level security.</p></div>
       <div id="auth-forms" class="auth-forms">
@@ -65,6 +76,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
