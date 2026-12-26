@@ -6,7 +6,7 @@ function collectText(value) {
   if (typeof value === "string") return value;
   if (Array.isArray(value)) return value.map(collectText).filter(Boolean).join("\n");
   if (!value || typeof value !== "object") return "";
-  for (const key of ["response", "output_text", "text", "content", "generated_text"]) {
+  for (const key of ["response", "output_text", "text", "content", "generated_text", "output", "result"]) {
     if (value[key] !== undefined) {
       const text = collectText(value[key]);
       if (text) return text;
@@ -14,6 +14,11 @@ function collectText(value) {
   }
   if (Array.isArray(value.choices)) return collectText(value.choices);
   if (Array.isArray(value.message?.content)) return collectText(value.message.content);
+  for (const [key, nested] of Object.entries(value)) {
+    if (["usage", "timings", "metrics"].includes(key)) continue;
+    const text = collectText(nested);
+    if (text) return text;
+  }
   return "";
 }
 
@@ -74,13 +79,23 @@ export async function onRequestPost({ request, env }) {
   try {
     const result = await env.AI.run(MODEL, {
       messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
-      max_tokens: 2200,
-      temperature: 0.2
+      max_tokens: 3000,
+      temperature: 0.1,
+      response_format: { type: "json_object" }
     });
     const raw = collectText(result);
     const analysis = parseReport(raw);
+    if (!analysis && raw.trim()) {
+      analysis = {
+        score: 0,
+        verdict: "Text report generated",
+        assessment: raw.trim().slice(0, 12000),
+        titleFeedback: "", descriptionFeedback: "", keywordStrategy: "",
+        recommendedTags: [], suggestedTitle: "", improvedDescription: "", priorityActions: []
+      };
+    }
     if (!analysis) {
-      return json({ error: "The AI response could not be formatted as a report. Please retry once. If it continues, we will switch the report format." }, 502);
+      return json({ error: "The AI returned an empty response. Please try again." }, 502);
     }
     const stringFields = ["verdict", "assessment", "titleFeedback", "descriptionFeedback", "keywordStrategy", "suggestedTitle", "improvedDescription"];
     for (const key of stringFields) analysis[key] = typeof analysis[key] === "string" ? analysis[key] : "";
