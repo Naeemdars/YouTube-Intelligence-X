@@ -91,7 +91,14 @@
       </div>
       <div id="account-state" class="account-state" hidden><div><b id="signed-in-label">Signed in</b><p id="signed-in-email"></p></div><button id="signout-button" class="secondary-button" type="button">Sign out</button></div>
       <p id="auth-message" class="hint" role="status" aria-live="polite">Connecting securely to your workspace…</p>
-      <div id="saved-reports" class="saved-reports" hidden><h3>Saved reports</h3><p id="reports-empty" class="hint">No saved reports yet.</p><div id="reports-list"></div></div>
+      <div id="saved-reports" class="saved-reports" hidden>
+        <div class="workspace-activity">
+          <div class="activity-heading"><h3>Agent activity</h3><p><b id="daily-agent-count">0</b> runs today</p></div>
+          <p id="agent-activity-empty" class="hint">No agent activity yet. Run a research tool to start your history.</p>
+          <div id="agent-activity-list" class="agent-activity-list"></div>
+        </div>
+        <h3>Saved reports</h3><p id="reports-empty" class="hint">No saved reports yet.</p><div id="reports-list"></div>
+      </div>
     </section>
     <section class="section">
       <div class="section-heading"><div><p class="eyebrow">THE AI WORKFORCE</p><h2>12 specialist agents. One command center.</h2></div><span class="count">12 MODULES</span></div>
@@ -114,6 +121,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=34"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>
