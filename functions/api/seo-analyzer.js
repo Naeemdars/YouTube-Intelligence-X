@@ -1,12 +1,60 @@
 const SUPABASE_URL = "https://ctdaqlfqtixvhgddqeus.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_V6URQQ0EEJMP5XTkIh7i3Q_wbe7SP1N";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_V6URQQ0EEJMP5XTkIh7i3Q_wbe7SPN1";
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+
+function collectText(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(collectText).filter(Boolean).join("\n");
+  if (!value || typeof value !== "object") return "";
+  for (const key of ["response", "output_text", "text", "content", "generated_text"]) {
+    if (value[key] !== undefined) {
+      const text = collectText(value[key]);
+      if (text) return text;
+    }
+  }
+  if (Array.isArray(value.choices)) return collectText(value.choices);
+  if (Array.isArray(value.message?.content)) return collectText(value.message.content);
+  return "";
+}
+
+function parseReport(raw) {
+  const cleaned = String(raw || "")
+    .replace(/\\u0000/g, "")
+    .replace(/^\\s*```(?:json)?\\s*/i, "")
+    .replace(/\\s*```\\s*$/i, "")
+    .trim();
+  try {
+    const direct = JSON.parse(cleaned);
+    if (direct && typeof direct === "object" && !Array.isArray(direct)) return direct;
+  } catch {}
+  const start = cleaned.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0, quoted = false, escaped = false;
+  for (let i = start; i < cleaned.length; i++) {
+    const ch = cleaned[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === '"') quoted = false;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      try {
+        const parsed = JSON.parse(cleaned.slice(start, i + 1));
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+      } catch { return null; }
+    }
+  }
+  return null;
+}
 
 export async function onRequestPost({ request, env }) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI binding is unavailable. Check the AI binding named AI." }, 503);
-  const token = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Sign in to use the AI SEO Analyzer." }, 401);
   try {
     const auth = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, authorization: "Bearer " + token } });
@@ -19,16 +67,33 @@ export async function onRequestPost({ request, env }) {
   const tags = String(body.tags || "").trim().slice(0, 1000);
   const keyword = String(body.keyword || "").trim().slice(0, 100);
   if (!title || !description || !keyword) return json({ error: "Title, description and primary keyword are required." }, 400);
-  const system = "You are a careful YouTube metadata and discoverability consultant. Give realistic, evidence-aware editorial feedback. Do not promise rankings, views or traffic. Do not claim tags are a major ranking factor. Avoid keyword stuffing, misleading clickbait and repetitive keywords. Return valid JSON only, with keys score (integer 0-100), verdict, assessment, titleFeedback, descriptionFeedback, keywordStrategy, recommendedTags (array of 8-15 concise tags), suggestedTitle, improvedDescription, priorityActions (array of 3-6 actions).";
-  const prompt = "Analyze this YouTube metadata. Primary search phrase: " + keyword + "\nTITLE: " + title + "\nDESCRIPTION: " + description + "\nCURRENT TAGS: " + (tags || "Not provided") + "\nScore the metadata quality, not a predicted algorithm ranking. Check clarity, relevance, natural keyword placement, viewer intent, readability, description usefulness and consistency. Keep suggested title accurate and within about 60-70 characters where practical. Make the improved description natural, useful and not stuffed with keywords. Return only the JSON object.";
+
+  const system = "You are a careful YouTube metadata and discoverability consultant. Return exactly one valid JSON object and nothing else. Do not use Markdown fences or introductory text. Required keys: score (integer 0-100), verdict (string), assessment (string), titleFeedback (string), descriptionFeedback (string), keywordStrategy (string), recommendedTags (array of 8-15 strings), suggestedTitle (string), improvedDescription (string), priorityActions (array of 3-6 strings). Do not promise rankings, views or traffic. Do not claim tags are a major ranking factor. Avoid keyword stuffing and misleading clickbait.";
+  const prompt = "Analyze this YouTube metadata. Primary search phrase: " + keyword + "\\nTITLE: " + title + "\\nDESCRIPTION: " + description + "\\nCURRENT TAGS: " + (tags || "Not provided") + "\\nScore metadata quality, not predicted algorithm ranking. Check clarity, relevance, natural keyword placement, viewer intent, readability and usefulness. Keep the suggested title accurate and about 60-70 characters where practical. Make the improved description natural and useful. Return the required JSON object only.";
+
   try {
-    const result = await env.AI.run(MODEL, { messages: [{ role: "system", content: system }, { role: "user", content: prompt }], max_tokens: 1800, temperature: 0.3 });
-    const raw = String(result?.response || result?.result?.response || "").trim().replace(/^\`\`\`(?:json)?/i, "").replace(/\`\`\`$/i, "").trim();
-    let analysis;
-    try { analysis = JSON.parse(raw); } catch { return json({ error: "The AI returned an unreadable report. Please retry." }, 502); }
+    const result = await env.AI.run(MODEL, {
+      messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+      max_tokens: 2200,
+      temperature: 0.2
+    });
+    const raw = collectText(result);
+    const analysis = parseReport(raw);
+    if (!analysis) {
+      return json({ error: "The AI response could not be formatted as a report. Please retry once. If it continues, we will switch the report format." }, 502);
+    }
+    const stringFields = ["verdict", "assessment", "titleFeedback", "descriptionFeedback", "keywordStrategy", "suggestedTitle", "improvedDescription"];
+    for (const key of stringFields) analysis[key] = typeof analysis[key] === "string" ? analysis[key] : "";
+    analysis.recommendedTags = Array.isArray(analysis.recommendedTags) ? analysis.recommendedTags.map(String).slice(0, 15) : [];
+    analysis.priorityActions = Array.isArray(analysis.priorityActions) ? analysis.priorityActions.map(String).slice(0, 6) : [];
     analysis.score = Math.max(0, Math.min(100, Number(analysis.score) || 0));
+    if (!analysis.assessment && !analysis.titleFeedback && !analysis.descriptionFeedback) {
+      return json({ error: "The AI returned an incomplete report. Please retry." }, 502);
+    }
     return json({ analysis, model: MODEL, generatedAt: new Date().toISOString() });
-  } catch (error) { return json({ error: "AI SEO analysis failed: " + (error?.message || "Unknown model error") }, 502); }
+  } catch (error) {
+    return json({ error: "AI SEO analysis failed: " + (error?.message || "Unknown model error") }, 502);
+  }
 }
 
 export async function onRequestOptions() {
