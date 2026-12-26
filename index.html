@@ -43,6 +43,23 @@
       <div id="niche-results" class="niche-results" aria-live="polite"></div>
     </section>
 
+
+    <section class="trend-panel" aria-labelledby="trend-title">
+      <div class="section-heading"><div><p class="eyebrow">EMERGING TOPIC INTELLIGENCE</p><h2 id="trend-title">Trend Hunter</h2></div><span class="count">MOMENTUM SCAN</span></div>
+      <p class="trend-intro">Compare recent public YouTube search results with the previous equal time window. Find repeated title terms and changes in observed views/day. Signals are directional, not a complete trend index.</p>
+      <form id="trend-form" class="trend-form">
+        <label for="trend-seed">Topic or niche to scan</label>
+        <input id="trend-seed" maxlength="100" placeholder="Example: AI tools, personal finance, gaming" required>
+        <div class="trend-fields">
+          <div><label for="trend-region">Research region</label><select id="trend-region"><option value="">Worldwide</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="PK">Pakistan</option><option value="IN">India</option><option value="CA">Canada</option><option value="AU">Australia</option></select></div>
+          <div><label for="trend-window">Each comparison window</label><select id="trend-window"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option></select></div>
+        </div>
+        <button type="submit">Scan emerging trends</button>
+      </form>
+      <p id="trend-message" class="hint" role="status" aria-live="polite">Enter a topic to compare recent momentum against the previous period.</p>
+      <div id="trend-results" class="trend-results" aria-live="polite"></div>
+    </section>
+
     <section class="compare-panel" aria-labelledby="compare-title">
       <div class="section-heading"><div><p class="eyebrow">COMPETITOR INTELLIGENCE</p><h2 id="compare-title">Compare YouTube channels</h2></div><span class="count">2–5 CHANNELS</span></div>
       <p class="compare-intro">Add 2 to 5 channel URLs or @handles, one per line. Compare subscribers, total views, upload count, recent average views and public engagement.</p>
@@ -140,6 +157,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>
