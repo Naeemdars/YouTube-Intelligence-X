@@ -151,6 +151,10 @@
         note.textContent = "Comparison is based on public channel statistics and each channel's latest available uploads. Engagement rate is calculated from likes and comments divided by views. It is not a private YouTube Analytics metric.";
         compareResults.append(note);
         compareMessage.textContent = "Comparison complete. " + responses.length + " channels analyzed.";
+        await logAgentRun("Competitor Analyst", { channels }, {
+          channelsAnalyzed: responses.length,
+          leadingChannel: winner.channel.title
+        });
       } catch (error) {
         compareMessage.textContent = error.message || "Comparison failed. Please try again.";
       } finally {
@@ -710,20 +714,89 @@
     const { data: sessionData } = await client.auth.getSession();
     const user = sessionData?.session?.user;
     if (!user) return false;
-    const { error } = await client.from("channel_reports").insert({
+    const { data: savedRow, error } = await client.from("channel_reports").insert({
       user_id: user.id,
       channel_id: channelId || null,
       channel_name: channelName,
       report_type: reportType,
       data_source: "youtube_public",
       report
-    });
+    }).select("id").single();
     if (error) {
       console.error("Could not save report:", error.message);
       return false;
     }
-    try { await loadReports(user); } catch (error) { console.error("Could not refresh saved reports:", error); }
+    const agentLabels = {
+      channel_audit: "Channel Auditor",
+      video_opportunity: "Trend Hunter",
+      ai_script: "Script Architect",
+      title_thumbnail_studio: "Title & Thumbnail Studio",
+      seo_analysis: "SEO Specialist"
+    };
+    try {
+      await logAgentRun(agentLabels[reportType] || reportType.replaceAll("_", " "), {
+        reportType, channelName, channelId: channelId || null
+      }, { reportId: savedRow?.id || null });
+      await loadReports(user);
+    } catch (error) {
+      console.error("Could not refresh workspace activity:", error);
+    }
     return true;
+  }
+
+  async function logAgentRun(agentName, input = {}, output = {}) {
+    if (!client) return false;
+    const { data: sessionData } = await client.auth.getSession();
+    const user = sessionData?.session?.user;
+    if (!user) return false;
+    const { error } = await client.from("agent_runs").insert({
+      user_id: user.id,
+      agent_name: String(agentName).slice(0, 100),
+      status: "completed",
+      input,
+      output
+    });
+    if (error) {
+      console.error("Could not log agent activity:", error.message);
+      return false;
+    }
+    try { await loadAgentRuns(user); } catch (error) {
+      console.error("Could not refresh agent activity:", error);
+    }
+    return true;
+  }
+
+  async function loadAgentRuns(user) {
+    const [runsResult, countResult] = await Promise.all([
+      client.from("agent_runs")
+        .select("id, agent_name, status, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(12),
+      client.from("agent_runs")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("created_at", new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).toISOString())
+    ]);
+    if (runsResult.error) throw runsResult.error;
+    if (countResult.error) throw countResult.error;
+    const list = document.getElementById("agent-activity-list");
+    const empty = document.getElementById("agent-activity-empty");
+    const count = document.getElementById("daily-agent-count");
+    if (!list || !empty || !count) return;
+    list.replaceChildren();
+    empty.hidden = runsResult.data.length > 0;
+    count.textContent = String(countResult.count || 0);
+    runsResult.data.forEach(run => {
+      const item = document.createElement("article");
+      item.className = "agent-activity-item";
+      const name = document.createElement("b");
+      name.textContent = run.agent_name;
+      const meta = document.createElement("span");
+      meta.textContent = run.status + " · " + new Date(run.created_at).toLocaleString();
+      item.append(name, meta);
+      list.append(item);
+    });
   }
 
   function showFormFeedback(id, text, isError = false) {
@@ -774,10 +847,10 @@
     savedReports.hidden = false;
     $("#signed-in-email").textContent = session.user.email || "Account active";
     try {
-      await loadReports(session.user);
-      showMessage("Signed in. Your saved reports are loaded securely.");
+      await Promise.all([loadReports(session.user), loadAgentRuns(session.user)]);
+      showMessage("Signed in. Your saved reports and agent activity are loaded securely.");
     } catch (error) {
-      showMessage("Signed in, but saved reports could not be loaded: " + error.message, true);
+      showMessage("Signed in, but some workspace data could not be loaded: " + error.message, true);
     }
   }
   async function init() {
