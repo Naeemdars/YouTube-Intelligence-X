@@ -19,9 +19,9 @@ function collectText(value) {
 
 function parseReport(raw) {
   const cleaned = String(raw || "")
-    .replace(/\\u0000/g, "")
-    .replace(/^\\s*```(?:json)?\\s*/i, "")
-    .replace(/\\s*```\\s*$/i, "")
+    .replace(/\u0000/g, "")
+    .replace(/^\s*```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
     .trim();
   try {
     const direct = JSON.parse(cleaned);
@@ -54,7 +54,7 @@ export async function onRequestPost({ request, env }) {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
   if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Workers AI binding is unavailable. Check the AI binding named AI." }, 503);
-  const token = (request.headers.get("authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Sign in to use the AI SEO Analyzer." }, 401);
   try {
     const auth = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, authorization: "Bearer " + token } });
@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
   if (!title || !description || !keyword) return json({ error: "Title, description and primary keyword are required." }, 400);
 
   const system = "You are a careful YouTube metadata and discoverability consultant. Return exactly one valid JSON object and nothing else. Do not use Markdown fences or introductory text. Required keys: score (integer 0-100), verdict (string), assessment (string), titleFeedback (string), descriptionFeedback (string), keywordStrategy (string), recommendedTags (array of 8-15 strings), suggestedTitle (string), improvedDescription (string), priorityActions (array of 3-6 strings). Do not promise rankings, views or traffic. Do not claim tags are a major ranking factor. Avoid keyword stuffing and misleading clickbait.";
-  const prompt = "Analyze this YouTube metadata. Primary search phrase: " + keyword + "\\nTITLE: " + title + "\\nDESCRIPTION: " + description + "\\nCURRENT TAGS: " + (tags || "Not provided") + "\\nScore metadata quality, not predicted algorithm ranking. Check clarity, relevance, natural keyword placement, viewer intent, readability and usefulness. Keep the suggested title accurate and about 60-70 characters where practical. Make the improved description natural and useful. Return the required JSON object only.";
+  const prompt = "Analyze this YouTube metadata. Primary search phrase: " + keyword + "\nTITLE: " + title + "\nDESCRIPTION: " + description + "\nCURRENT TAGS: " + (tags || "Not provided") + "\nScore metadata quality, not predicted algorithm ranking. Check clarity, relevance, natural keyword placement, viewer intent, readability and usefulness. Keep the suggested title accurate and about 60-70 characters where practical. Make the improved description natural and useful. Return the required JSON object only.";
 
   try {
     const result = await env.AI.run(MODEL, {
