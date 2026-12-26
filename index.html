@@ -122,6 +122,27 @@
       <div id="growth-results" class="growth-results" aria-live="polite"></div>
     </section>
 
+
+    <section class="revenue-panel" aria-labelledby="revenue-title">
+      <div class="section-heading"><div><p class="eyebrow">CREATOR BUSINESS & MONETIZATION</p><h2 id="revenue-title">Revenue Planner</h2></div><span class="count">MONETIZATION ROADMAP</span></div>
+      <p class="revenue-intro">Explore realistic ways to monetize a YouTube channel. Get options ranked for your content, audience and current stage, plus a practical 90-day action plan. No guaranteed earnings or made-up income estimates.</p>
+      <form id="revenue-form" class="revenue-form">
+        <label for="revenue-channel">Your YouTube channel URL or @handle</label>
+        <input id="revenue-channel" maxlength="300" placeholder="Example: @YourChannel or youtube.com/@YourChannel" required>
+        <div class="revenue-fields">
+          <div><label for="revenue-niche">Channel niche (optional)</label><input id="revenue-niche" maxlength="100" placeholder="Example: gaming, education, tech"></div>
+          <div><label for="revenue-audience">Main audience (optional)</label><input id="revenue-audience" maxlength="120" placeholder="Example: students, new creators"></div>
+        </div>
+        <div class="revenue-fields">
+          <div><label for="revenue-market">Main audience market</label><select id="revenue-market"><option value="Worldwide">Worldwide / mixed</option><option value="United States">United States</option><option value="United Kingdom">United Kingdom</option><option value="Pakistan">Pakistan</option><option value="India">India</option><option value="Canada">Canada</option><option value="Australia">Australia</option><option value="Other">Other / not sure</option></select></div>
+          <div><label for="revenue-stage">Current creator stage</label><select id="revenue-stage"><option value="Starting out">Starting out / not monetized</option><option value="Building an audience">Building an audience</option><option value="Eligible or applying">May be eligible / applying for YPP</option><option value="Already monetized">Already monetized</option><option value="Established creator">Established creator / diversifying income</option></select></div>
+        </div>
+        <button type="submit">Build my revenue plan</button>
+      </form>
+      <p id="revenue-message" class="hint" role="status" aria-live="polite">Sign in to generate and save a channel-specific monetization roadmap. Uses public channel data, not private revenue analytics.</p>
+      <div id="revenue-results" class="revenue-results" aria-live="polite"></div>
+    </section>
+
     <section class="retention-panel" aria-labelledby="retention-title">
       <div class="section-heading"><div><p class="eyebrow">VIEWER EXPERIENCE & STORY PACING</p><h2 id="retention-title">Retention Analyst</h2></div><span class="count">SCRIPT AUDIT</span></div>
       <p class="retention-intro">Paste your script or transcript to find weak openings, slow sections, missing payoffs and opportunities to keep viewers watching. Add your own YouTube Analytics observations if available.</p>
@@ -198,6 +219,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=47"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>
