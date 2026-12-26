@@ -978,10 +978,14 @@
         retentionMessage.textContent = "Secure sign-in is still loading. Refresh the page and try again.";
         return;
       }
-      const { data: sessionData } = await client.auth.getSession();
-      const token = sessionData?.session?.access_token;
+      let { data: sessionData } = await client.auth.getSession();
+      let token = sessionData?.session?.access_token;
       if (!token) {
-        retentionMessage.textContent = "Sign in to use Retention Analyst and save your report.";
+        const refreshed = await client.auth.refreshSession();
+        token = refreshed.data?.session?.access_token || null;
+      }
+      if (!token) {
+        retentionMessage.textContent = "Your sign-in could not be refreshed. Please sign in again.";
         return;
       }
       const button = retentionForm.querySelector('button[type="submit"]');
@@ -989,13 +993,25 @@
       retentionMessage.textContent = "Reviewing your opening, pacing, story structure and payoff…";
       retentionResults.replaceChildren();
       try {
-        const response = await fetch("/api/retention-analyst", {
+        const requestAudit = accessToken => fetch("/api/retention-analyst", {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: "Bearer " + token },
+          headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
           body: JSON.stringify({ title, audience, format, duration, script, retentionNotes })
         });
+        let response = await requestAudit(token);
+        if (response.status === 401) {
+          const refreshed = await client.auth.refreshSession();
+          const freshToken = refreshed.data?.session?.access_token;
+          if (freshToken) response = await requestAudit(freshToken);
+        }
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Retention audit failed.");
+        if (!response.ok) {
+          const diagnostic = result.diagnostic;
+          const suffix = diagnostic ? " (HTTP " + diagnostic.httpStatus +
+            (diagnostic.code ? ", " + diagnostic.code : "") +
+            (diagnostic.message ? ": " + diagnostic.message : "") + ")" : "";
+          throw new Error((result.error || "Retention audit failed.") + suffix);
+        }
         const report = document.createElement("article");
         report.className = "retention-report";
         const heading = document.createElement("h3");
