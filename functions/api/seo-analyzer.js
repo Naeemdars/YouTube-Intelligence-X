@@ -84,7 +84,7 @@ export async function onRequestPost({ request, env }) {
       response_format: { type: "json_object" }
     });
     const raw = collectText(result);
-    const analysis = parseReport(raw);
+    let analysis = parseReport(raw);
     if (!analysis && raw.trim()) {
       analysis = {
         score: 0,
