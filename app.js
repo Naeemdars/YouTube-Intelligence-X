@@ -167,7 +167,7 @@
   if (opportunityForm) {
     opportunityForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const channels = opportunityInput.value.split(/[\\n,]/).map(value => value.trim()).filter(Boolean);
+      const channels = opportunityInput.value.split(/[\n,]/).map(value => value.trim()).filter(Boolean);
       if (channels.length < 2 || channels.length > 5) {
         opportunityMessage.textContent = "Enter between 2 and 5 channel URLs or @handles.";
         opportunityResults.replaceChildren();
