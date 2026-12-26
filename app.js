@@ -11,12 +11,53 @@
     /^@?[A-Za-z0-9._-]{2,}$/.test(value) ||
     /^https?:\/\/(www\.)?(youtube\.com|m\.youtube\.com)\//i.test(value);
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const value = input.value.trim();
     if (!value) return message.textContent = "Please enter a YouTube channel URL or @handle.";
     if (!validChannel(value)) return message.textContent = "That doesn't look like a valid YouTube channel URL or @handle.";
-    message.textContent = "Channel input validated. Live channel research will start when the YouTube Data API and audit service are configured. No report has been fabricated or saved.";
+
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    message.textContent = "Researching channel data from YouTube…";
+    try {
+      const response = await fetch("/api/channel-audit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ channel: value })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "The channel audit failed.");
+
+      const number = (value) => Number(value || 0).toLocaleString();
+      const subs = result.stats.subscriberCountHidden
+        ? "Hidden by channel owner"
+        : number(result.stats.subscribers);
+      const lines = [
+        "CHANNEL AUDIT COMPLETE",
+        result.channel.title,
+        "Subscribers: " + subs,
+        "Total channel views: " + number(result.stats.totalViews),
+        "Uploaded videos: " + number(result.stats.videoCount),
+        "Average views (latest " + result.recentVideos.length + " videos): " + number(result.stats.averageRecentViews),
+        "Recent engagement rate: " + result.stats.recentEngagementRate + "%",
+        "",
+        "LATEST VIDEOS"
+      ];
+      if (result.recentVideos.length) {
+        result.recentVideos.forEach((video, index) => {
+          lines.push((index + 1) + ". " + video.title + " | " + number(video.views) + " views");
+        });
+      } else {
+        lines.push("No recent public videos were returned.");
+      }
+      lines.push("", "Data source: " + result.source);
+      message.textContent = lines.join("\n");
+    } catch (error) {
+      message.textContent = error.message || "Audit failed. Please try again.";
+    } finally {
+      button.disabled = false;
+    }
   });
 
   const authMessage = $("#auth-message");
