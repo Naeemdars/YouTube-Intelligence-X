@@ -40,18 +40,25 @@ export async function onRequestPost({ request, env }) {
   };
   if (!input) return json({ error: "Enter your YouTube channel URL or @handle." }, 400);
   if (!goals[goal]) return json({ error: "Choose a valid growth goal." }, 400);
-  let handle = "", channelId = "";
+  let handle = "", channelId = "", selectedVideoId = "";
   try {
     if (/^UC[A-Za-z0-9_-]{20,}$/.test(input)) channelId = input;
     else if (input.startsWith("@")) handle = input.slice(1);
     else if (/^https?:\/\//i.test(input)) {
       const url = new URL(input);
-      if (!/(^|\.)youtube\.com$/i.test(url.hostname)) return json({ error: "Use a youtube.com channel URL." }, 400);
+      const host = url.hostname.toLowerCase().replace(/^www\./, "");
+      const isYoutube = host === "youtube.com" || host === "m.youtube.com" || host === "youtu.be";
+      if (!isYoutube) return json({ error: "Paste a YouTube video link, channel link, or @handle." }, 400);
       const parts = url.pathname.split("/").filter(Boolean);
-      if (parts[0] === "channel" && parts[1]) channelId = parts[1];
+      if (host === "youtu.be") selectedVideoId = parts[0] || "";
+      else if (url.searchParams.get("v")) selectedVideoId = url.searchParams.get("v");
+      else if (["shorts", "live", "embed"].includes(parts[0]) && parts[1]) selectedVideoId = parts[1];
+      else if (parts[0] === "channel" && parts[1]) channelId = parts[1];
       else if (parts[0]?.startsWith("@")) handle = parts[0].slice(1);
       else if (parts[0] === "c" && parts[1]) handle = parts[1];
-      else return json({ error: "Use a channel URL such as youtube.com/@handle or youtube.com/channel/UC..." }, 400);
+      else if (parts[0] === "user" && parts[1]) handle = parts[1];
+      else return json({ error: "Use a YouTube video link (watch, youtu.be, shorts) or channel link (@handle)." }, 400);
+      if (selectedVideoId && !/^[A-Za-z0-9_-]{6,20}$/.test(selectedVideoId)) return json({ error: "That YouTube video link does not contain a valid video ID." }, 400);
     } else handle = input.replace(/^@/, "");
   } catch { return json({ error: "That channel URL is not valid." }, 400); }
 
@@ -67,6 +74,24 @@ export async function onRequestPost({ request, env }) {
   };
 
   try {
+    let selectedVideo = null;
+    if (selectedVideoId) {
+      const videoData = await api("videos", { part: "snippet,statistics,contentDetails", id: selectedVideoId });
+      const video = videoData.items?.[0];
+      if (!video) return json({ error: "Video not found or it is not publicly accessible." }, 404);
+      selectedVideo = {
+        id: video.id, title: video.snippet?.title || "Untitled",
+        description: String(video.snippet?.description || "").slice(0, 1800),
+        publishedAt: video.snippet?.publishedAt || null,
+        views: Number(video.statistics?.viewCount || 0),
+        likes: Number(video.statistics?.likeCount || 0),
+        comments: Number(video.statistics?.commentCount || 0),
+        duration: video.contentDetails?.duration || null,
+        channelId: video.snippet?.channelId || "",
+        channelTitle: video.snippet?.channelTitle || ""
+      };
+      channelId = selectedVideo.channelId;
+    }
     const channelData = await api("channels", {
       part: "snippet,statistics,contentDetails",
       ...(channelId ? { id: channelId } : { forHandle: handle })
@@ -109,6 +134,7 @@ export async function onRequestPost({ request, env }) {
       "\nRECENT SAMPLE: " + recentVideos.length + " latest public uploads" +
       "\nAVERAGE VIEWS IN SAMPLE: " + avgViews +
       "\nPUBLIC ENGAGEMENT RATE IN SAMPLE: " + engagementRate + "%" +
+      (selectedVideo ? "\nVIDEO LINK PROVIDED FOR FOCUSED AUDIT: " + JSON.stringify(selectedVideo) : "") +
       "\nUSER GOAL: " + goals[goal] +
       "\nTARGET AUDIENCE: " + (audience || "Infer cautiously from channel content; state uncertainty") +
       "\nPUBLISHING CAPACITY: " + capacity +
@@ -122,11 +148,13 @@ export async function onRequestPost({ request, env }) {
     if (!strategy) return json({ error: "The AI returned an empty strategy. Please try again." }, 502);
     return json({
       channel: { id: channel.id, title: channel.snippet?.title || "YouTube channel", url: "https://www.youtube.com/channel/" + channel.id },
+      inputMode: selectedVideo ? "video_and_channel" : "channel",
+      selectedVideo,
       goal, goalLabel: goals[goal], audience, capacity, capacityLabel: capacity,
       sampleSize: recentVideos.length, recentVideos: recentVideos.slice(0, 10),
       publicMetrics: { subscribers: stats.hiddenSubscriberCount ? null : Number(stats.subscriberCount || 0), subscribersHidden: Boolean(stats.hiddenSubscriberCount), averageRecentViews: avgViews, engagementRate },
       strategy, model: MODEL, generatedAt: new Date().toISOString(),
-      methodology: "Based on channel profile and up to 15 latest public uploads. Public views, likes and comments are directional signals, not private YouTube Analytics or proof of causation."
+      methodology: selectedVideo ? "Includes a focused review of the supplied public video plus the channel profile and up to 15 latest public uploads. Public metrics are directional signals, not private YouTube Analytics." : "Based on channel profile and up to 15 latest public uploads. Public views, likes and comments are directional signals, not private YouTube Analytics or proof of causation."
     });
   } catch (error) {
     return json({ error: error.message || "Could not generate a growth strategy." }, 502);
