@@ -211,6 +211,113 @@
     });
   }
 
+
+  // Trend Hunter: compare public video search samples across two equal time windows.
+  const trendForm = $("#trend-form");
+  const trendMessage = $("#trend-message");
+  const trendResults = $("#trend-results");
+  if (trendForm) {
+    trendForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const seed = $("#trend-seed").value.trim();
+      const region = $("#trend-region").value;
+      const windowDays = Number($("#trend-window").value);
+      const button = trendForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      trendMessage.textContent = "Scanning recent and previous video windows, then comparing topic momentum…";
+      trendResults.replaceChildren();
+      try {
+        const response = await fetch("/api/trend-hunter", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ seed, region, windowDays })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Trend scan failed.");
+        const number = value => Number(value || 0).toLocaleString();
+        const heading = label => {
+          const h = document.createElement("h3");
+          h.className = "trend-subtitle";
+          h.textContent = label;
+          trendResults.append(h);
+        };
+        const summary = document.createElement("div");
+        summary.className = "trend-summary";
+        summary.textContent = result.seed + " · " + result.region + " · " + result.windowDays +
+          "-day comparison · " + result.currentSample + " recent / " + result.previousSample + " previous videos";
+        trendResults.append(summary);
+        if (!result.currentSample) {
+          const empty = document.createElement("p");
+          empty.className = "hint";
+          empty.textContent = result.note || "No recent sample found.";
+          trendResults.append(empty);
+          trendMessage.textContent = "No matching recent videos found. Try a broader topic.";
+          return;
+        }
+        heading("Topic momentum signals");
+        if (result.trends.length) {
+          const grid = document.createElement("div");
+          grid.className = "trend-grid";
+          result.trends.forEach(topic => {
+            const card = document.createElement("article");
+            card.className = "trend-card";
+            const title = document.createElement("b");
+            title.textContent = topic.topic;
+            const status = document.createElement("span");
+            status.className = "trend-status";
+            status.textContent = topic.signal + " · " + topic.momentumScore + "/100";
+            const meta = document.createElement("p");
+            meta.textContent = topic.currentMentions + " recent mentions vs " + topic.previousMentions +
+              " previous · " + (topic.mentionGrowthPercent > 0 ? "+" : "") + topic.mentionGrowthPercent +
+              "% mentions · " + number(topic.medianViewsPerDay) + " median views/day";
+            card.append(title, status, meta);
+            grid.append(card);
+          });
+          trendResults.append(grid);
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "hint";
+          empty.textContent = "Not enough repeated title terms to calculate topic momentum in this sample.";
+          trendResults.append(empty);
+        }
+        heading("Recent videos worth inspecting");
+        const videos = document.createElement("div");
+        videos.className = "trend-videos";
+        result.videos.slice(0, 8).forEach(video => {
+          const card = document.createElement("article");
+          card.className = "trend-video";
+          const title = document.createElement("b");
+          title.textContent = video.title;
+          const meta = document.createElement("p");
+          meta.textContent = video.channelTitle + " · " + number(video.views) + " views · " + number(video.viewsPerDay) + " views/day";
+          const link = document.createElement("a");
+          link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(video.videoId);
+          link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Watch video";
+          card.append(title, meta, link);
+          videos.append(card);
+        });
+        trendResults.append(videos);
+        heading("What to investigate next");
+        const list = document.createElement("ol");
+        result.recommendations.forEach(value => {
+          const item = document.createElement("li"); item.textContent = value; list.append(item);
+        });
+        trendResults.append(list);
+        const note = document.createElement("p");
+        note.className = "hint"; note.textContent = result.methodology;
+        trendResults.append(note);
+        const saved = await saveReport("Trend scan: " + result.seed, null, "trend_hunter", result);
+        await logAgentRun("Trend Hunter", { seed, region, windowDays }, {
+          recentVideos: result.currentSample, previousVideos: result.previousSample, topicsFound: result.trends.length
+        });
+        trendMessage.textContent = "Trend scan complete." + (saved ? " Report saved to your account." : " Sign in to save this report.");
+      } catch (error) {
+        trendMessage.textContent = error.message || "Trend scan failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   // Competitor comparison uses the same protected server-side audit endpoint.
   const compareForm = $("#compare-form");
   const compareInput = $("#compare-input");
@@ -877,6 +984,7 @@
     const agentLabels = {
       channel_audit: "Channel Auditor",
       niche_research: "Niche Researcher",
+      trend_hunter: "Trend Hunter",
       video_opportunity: "Trend Hunter",
       ai_script: "Script Architect",
       title_thumbnail_studio: "Title & Thumbnail Studio",
