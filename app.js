@@ -956,6 +956,70 @@
   }
 
 
+
+  // Retention Analyst: AI-assisted script audit, not private retention measurement.
+  const retentionForm = $("#retention-form");
+  const retentionMessage = $("#retention-message");
+  const retentionResults = $("#retention-results");
+  if (retentionForm) {
+    retentionForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const title = $("#retention-video-title").value.trim();
+      const audience = $("#retention-audience").value.trim();
+      const format = $("#retention-format").value;
+      const duration = Number($("#retention-duration").value);
+      const script = $("#retention-script").value.trim();
+      const retentionNotes = $("#retention-notes").value.trim();
+      if (script.length < 250) {
+        retentionMessage.textContent = "Paste at least 250 characters of your script or transcript.";
+        return;
+      }
+      if (!client) {
+        retentionMessage.textContent = "Secure sign-in is still loading. Refresh the page and try again.";
+        return;
+      }
+      const { data: sessionData } = await client.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      if (!token) {
+        retentionMessage.textContent = "Sign in to use Retention Analyst and save your report.";
+        return;
+      }
+      const button = retentionForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      retentionMessage.textContent = "Reviewing your opening, pacing, story structure and payoff…";
+      retentionResults.replaceChildren();
+      try {
+        const response = await fetch("/api/retention-analyst", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer " + token },
+          body: JSON.stringify({ title, audience, format, duration, script, retentionNotes })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Retention audit failed.");
+        const report = document.createElement("article");
+        report.className = "retention-report";
+        const heading = document.createElement("h3");
+        heading.textContent = "Retention audit complete";
+        const method = document.createElement("p");
+        method.className = "hint";
+        method.textContent = result.method + (result.analyticsProvided ? " · Your supplied Analytics notes were included." : " · No private Analytics data was supplied.");
+        const body = document.createElement("pre");
+        body.textContent = result.analysis;
+        report.append(heading, method, body);
+        retentionResults.append(report);
+        const saved = await saveReport("Retention audit: " + (title || "Untitled video"), null, "retention_analyst", {
+          title, audience, format, duration, script, retentionNotes,
+          analysis: result.analysis, method: result.method, model: result.model
+        });
+        retentionMessage.textContent = "Retention audit complete." + (saved ? " Report saved to your account." : " Report could not be saved. Check your sign-in.");
+      } catch (error) {
+        retentionMessage.textContent = error.message || "Retention audit failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   const authMessage = $("#auth-message");
   const authForms = $("#auth-forms");
   const accountState = $("#account-state");
@@ -985,6 +1049,7 @@
       channel_audit: "Channel Auditor",
       niche_research: "Niche Researcher",
       trend_hunter: "Trend Hunter",
+      retention_analyst: "Retention Analyst",
       video_opportunity: "Trend Hunter",
       ai_script: "Script Architect",
       title_thumbnail_studio: "Title & Thumbnail Studio",
