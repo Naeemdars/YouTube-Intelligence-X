@@ -126,9 +126,9 @@ function normalizeKeywordTokens(value) {
   const stop = new Set(["a", "an", "and", "are", "for", "from", "how", "in", "of", "on", "the", "to", "with", "your"]);
   const aliases = { software: "tool", tools: "tool", editor: "tool", editors: "tool", editing: "edit", videos: "video", apps: "app" };
   return String(value || "").toLowerCase().normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim().split(/\\s+/)
+    .trim().split(/\s+/)
     .map(token => aliases[token] || (token.endsWith("s") && token.length > 4 ? token.slice(0, -1) : token))
     .filter(token => token && !stop.has(token));
 }
