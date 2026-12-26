@@ -11,7 +11,8 @@ export async function onRequestPost({ request, env }) {
   const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers });
   if (!env.AI?.run) return json({ error: "Workers AI binding is unavailable." }, 503);
   if (!env.YOUTUBE_API_KEY) return json({ error: "YouTube API key is not configured." }, 500);
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "Supabase auth environment is not configured." }, 503);
+  const supabaseKey = request.headers.get("apikey");
+  if (!supabaseKey) return json({ error: "Supabase client key is missing." }, 401);
   const token = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Sign in to use Revenue Planner." }, 401);
   try {
