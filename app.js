@@ -303,10 +303,11 @@
   }
 
 
-  // Title & Thumbnail Studio: template-led concepts that work without a paid AI API.
+  // Title & Thumbnail Studio: template-led concepts with optional competitor research.
   const studioForm = $("#studio-form");
   const studioMessage = $("#studio-message");
   const studioResults = $("#studio-results");
+  const numberForStudio = value => Number(value || 0).toLocaleString();
   if (studioForm) {
     studioForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -355,13 +356,43 @@
           "The Most Important Lessons About " + cleanTopic
         ]
       };
-      const titles = titleSets[format].concat([
+      let competitorResearch = null;
+      const competitorText = $("#studio-competitors")?.value.trim() || "";
+      if (competitorText) {
+        const channels = competitorText.split(/[\\n,]/).map(value => value.trim()).filter(Boolean);
+        if (channels.length < 2 || channels.length > 5 || channels.some(channel => !validChannel(channel))) {
+          studioMessage.textContent = "For competitor inspiration, enter 2 to 5 valid YouTube channel URLs or @handles.";
+          return;
+        }
+        studioMessage.textContent = "Scanning competitor videos and finding standout title patterns…";
+        const response = await fetch("/api/video-opportunities", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ channels })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Competitor title research failed.");
+        competitorResearch = data;
+      }
+      const inspiredTitles = competitorResearch ? [
+        "I Tested " + cleanTopic + " After Seeing This Result",
+        "The Truth About " + cleanTopic + " (What the Results Show)",
+        "Can " + cleanTopic + " Really Beat the Alternatives?",
+        "I Tried " + cleanTopic + " for 7 Days. Here's What Changed",
+        "5 Things I Learned About " + cleanTopic,
+        "Why " + cleanTopic + " Is Getting So Much Attention",
+        cleanTopic + " vs the Reality: What Actually Works?",
+        "I Investigated " + cleanTopic + " and Found Something Unexpected",
+        "The Biggest Mistake People Make With " + cleanTopic,
+        "What Happens When You Try " + cleanTopic + "?"
+      ] : [];
+      const titles = (competitorResearch ? inspiredTitles : titleSets[format].concat([
         "I Didn't Expect This From " + cleanTopic,
         cleanTopic + ": What Actually Matters?",
         "The Biggest Myth About " + cleanTopic,
         "A Beginner's Guide to " + cleanTopic,
         "I Investigated " + cleanTopic + " and Found This"
-      ]).slice(0, 10);
+      ])).slice(0, 10);
       const hooks = [
         "Open with the most surprising result, then explain how you got there.",
         "Show the common assumption first, then challenge it with evidence.",
@@ -379,6 +410,15 @@
       const overlays = ["I TRIED IT", "REAL RESULTS", "BEFORE vs AFTER", "WORTH IT?", "THE TRUTH", "7 DAYS LATER", "I WAS WRONG", "WHAT CHANGED?", "BEGINNER GUIDE", "TESTED"];
       const report = {
         topic: cleanTopic, audience, format,
+        inspirationSource: competitorResearch ? "Competitor public-video research" : "Built-in creative templates",
+        competitorSignals: competitorResearch ? {
+          channels: competitorResearch.channels.map(item => item.channel.title),
+          standoutVideos: competitorResearch.standoutVideos.slice(0, 8).map(video => ({
+            title: video.title, channelTitle: video.channelTitle, views: video.views,
+            performanceIndex: video.performanceIndex, videoId: video.videoId
+          })),
+          titlePatterns: competitorResearch.titlePatterns
+        } : null,
         concepts: titles.map((title, index) => ({
           title,
           hook: hooks[index % hooks.length],
@@ -392,6 +432,40 @@
       heading.className = "studio-subtitle";
       heading.textContent = "10 title and thumbnail directions";
       studioResults.append(heading);
+      if (competitorResearch) {
+        const signalHeading = document.createElement("h3");
+        signalHeading.className = "studio-subtitle";
+        signalHeading.textContent = "Competitor title signals used";
+        studioResults.append(signalHeading);
+        const signalNote = document.createElement("p");
+        signalNote.className = "hint";
+        signalNote.textContent = "Scanned " + competitorResearch.channels.reduce((sum, item) => sum + item.videosAnalyzed, 0) +
+          " recent public videos across " + competitorResearch.channels.length +
+          " channels. The titles below are research examples; your generated titles are original topic-based variations, not copied titles.";
+        studioResults.append(signalNote);
+        competitorResearch.standoutVideos.slice(0, 5).forEach(video => {
+          const signal = document.createElement("p");
+          signal.className = "studio-signal";
+          const strong = document.createElement("b");
+          strong.textContent = video.title;
+          const detail = document.createElement("span");
+          detail.textContent = " " + video.channelTitle + " · " + numberForStudio(video.views) + " views · " + video.performanceIndex + "x channel baseline";
+          signal.append(strong, detail);
+          const link = document.createElement("a");
+          link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(video.videoId);
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = " View video";
+          signal.append(link);
+          studioResults.append(signal);
+        });
+        if (!competitorResearch.standoutVideos.length) {
+          const none = document.createElement("p");
+          none.className = "hint";
+          none.textContent = "No standout videos were found in this sample, so the studio used general title frameworks.";
+          studioResults.append(none);
+        }
+      }
       report.concepts.forEach((concept, index) => {
         const card = document.createElement("article");
         card.className = "studio-card";
@@ -437,7 +511,9 @@
         card.append(top, hook, visual, overlay, promptDetails);
         studioResults.append(card);
       });
-      studioMessage.textContent = "Created 10 concept directions for " + audience + ". These are creative starting points, not performance guarantees.";
+      studioMessage.textContent = "Created 10 concept directions for " + audience +
+        (competitorResearch ? " using competitor title-pattern research." : " using built-in creative templates.") +
+        " These are creative starting points, not performance guarantees.";
       const saved = await saveReport("Title Studio: " + cleanTopic, null, "title_thumbnail_studio", report);
       if (saved) studioMessage.textContent += " Report saved to your account.";
     });
