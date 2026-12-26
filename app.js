@@ -535,62 +535,67 @@
         scriptButton.textContent = "Build video script from this title";
         scriptButton.addEventListener("click", async () => {
           scriptButton.disabled = true;
-          scriptButton.textContent = "Building script…";
-          const script = createScriptOutline({
-            topic: cleanTopic, title: concept.title, audience, format
-          });
-          let scriptPanel = card.querySelector(".script-output");
-          if (!scriptPanel) {
-            scriptPanel = document.createElement("section");
-            scriptPanel.className = "script-output";
-            card.append(scriptPanel);
-          }
-          scriptPanel.replaceChildren();
-          const scriptHeading = document.createElement("h4");
-          scriptHeading.textContent = "Video script blueprint";
-          scriptPanel.append(scriptHeading);
-          const scriptIntro = document.createElement("p");
-          scriptIntro.className = "hint";
-          scriptIntro.textContent = "Template-assisted 6–8 minute structure. Expand each beat with your own examples, footage and verified facts.";
-          scriptPanel.append(scriptIntro);
-          script.sections.forEach(section => {
-            const block = document.createElement("article");
-            block.className = "script-beat";
-            const heading = document.createElement("h5");
-            heading.textContent = section.heading + " · " + section.time;
-            const body = document.createElement("p");
-            body.textContent = section.copy;
-            const visual = document.createElement("p");
-            visual.textContent = "Visual / B-roll: " + section.visual;
-            block.append(heading, body, visual);
-            scriptPanel.append(block);
-          });
-          const ending = document.createElement("p");
-          ending.textContent = "Production reminder: verify every factual claim, use original footage or properly licensed assets, and make sure the finished video delivers the promise in the title.";
-          scriptPanel.append(ending);
-          const copyScript = document.createElement("button");
-          copyScript.type = "button";
-          copyScript.className = "studio-copy";
-          copyScript.textContent = "Copy script blueprint";
-          copyScript.addEventListener("click", async () => {
-            const text = script.title + "\\n\\n" + script.sections.map(section =>
-              section.heading + " (" + section.time + ")\\n" + section.copy + "\\nVisual / B-roll: " + section.visual
-            ).join("\\n\\n");
-            try {
-              await navigator.clipboard.writeText(text);
-              copyScript.textContent = "Copied";
-            } catch {
-              copyScript.textContent = "Copy unavailable. Select the script text.";
+          scriptButton.textContent = "Writing full script with AI…";
+          studioMessage.textContent = "Generating your full narration. This can take a little while…";
+          try {
+            const { data: sessionData } = await client?.auth.getSession() || {};
+            const accessToken = sessionData?.session?.access_token;
+            if (!accessToken) throw new Error("Please sign in before generating an AI script.");
+            const response = await fetch("/api/ai-scriptwriter", {
+              method: "POST",
+              headers: { "content-type": "application/json", "authorization": "Bearer " + accessToken },
+              body: JSON.stringify({
+                topic: cleanTopic,
+                title: concept.title,
+                audience,
+                format,
+                language: $("#studio-script-language")?.value || "English",
+                duration: $("#studio-script-duration")?.value || "8"
+              })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "AI script generation failed.");
+            let scriptPanel = card.querySelector(".script-output");
+            if (!scriptPanel) {
+              scriptPanel = document.createElement("section");
+              scriptPanel.className = "script-output";
+              card.append(scriptPanel);
             }
-          });
-          scriptPanel.append(copyScript);
-          const savedScript = await saveReport("Video script: " + cleanTopic, null, "script_blueprint", {
-            topic: cleanTopic, audience, format, selectedTitle: concept.title, ...script
-          });
-          if (savedScript) studioMessage.textContent = "Script blueprint created and saved to your account.";
-          else studioMessage.textContent = "Script blueprint created. Sign in to save it.";
-          scriptButton.textContent = "Refresh script blueprint";
-          scriptButton.disabled = false;
+            scriptPanel.replaceChildren();
+            const scriptHeading = document.createElement("h4");
+            scriptHeading.textContent = "AI-written video script";
+            const scriptIntro = document.createElement("p");
+            scriptIntro.className = "hint";
+            scriptIntro.textContent = result.model + " · " + result.language + " · Approx. " + result.duration + " minutes. Verify factual claims and add your own examples before publishing.";
+            const scriptText = document.createElement("pre");
+            scriptText.className = "script-full-text";
+            scriptText.style.whiteSpace = "pre-wrap";
+            scriptText.textContent = result.script;
+            const copyScript = document.createElement("button");
+            copyScript.type = "button";
+            copyScript.className = "studio-copy";
+            copyScript.textContent = "Copy full script";
+            copyScript.addEventListener("click", async () => {
+              try {
+                await navigator.clipboard.writeText(result.script);
+                copyScript.textContent = "Copied";
+              } catch {
+                copyScript.textContent = "Select the script text to copy";
+              }
+            });
+            scriptPanel.append(scriptHeading, scriptIntro, scriptText, copyScript);
+            const savedScript = await saveReport("AI script: " + cleanTopic, null, "ai_script", {
+              topic: cleanTopic, audience, format, selectedTitle: concept.title,
+              language: result.language, duration: result.duration, model: result.model, script: result.script
+            });
+            studioMessage.textContent = "Full AI script generated." + (savedScript ? " Saved to your account." : "");
+            scriptButton.textContent = "Regenerate AI script";
+          } catch (error) {
+            studioMessage.textContent = error.message || "AI script generation failed.";
+            scriptButton.textContent = "Retry AI script";
+          } finally {
+            scriptButton.disabled = false;
+          }
         });
         card.append(top, hook, visual, overlay, promptDetails, scriptButton);
         studioResults.append(card);
