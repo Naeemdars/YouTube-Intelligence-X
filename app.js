@@ -60,6 +60,103 @@
     }
   });
 
+
+  // Competitor comparison uses the same protected server-side audit endpoint.
+  const compareForm = $("#compare-form");
+  const compareInput = $("#compare-input");
+  const compareMessage = $("#compare-message");
+  const compareResults = $("#compare-results");
+
+  if (compareForm) {
+    compareForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const channels = compareInput.value.split(/\\n|,/).map(value => value.trim()).filter(Boolean);
+      if (channels.length < 2 || channels.length > 5) {
+        compareMessage.textContent = "Enter between 2 and 5 channel URLs or @handles, one per line.";
+        compareResults.replaceChildren();
+        return;
+      }
+      if (channels.some(channel => !validChannel(channel))) {
+        compareMessage.textContent = "One or more entries do not look like a valid YouTube channel URL or @handle.";
+        compareResults.replaceChildren();
+        return;
+      }
+
+      const button = compareForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      compareMessage.textContent = "Comparing channels using public YouTube data…";
+      compareResults.replaceChildren();
+      try {
+        const responses = await Promise.all(channels.map(async channel => {
+          const response = await fetch("/api/channel-audit", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ channel })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Channel audit failed.");
+          return result;
+        }));
+
+        const number = value => Number(value || 0).toLocaleString();
+        const sorted = [...responses].sort((a, b) =>
+          b.stats.averageRecentViews - a.stats.averageRecentViews
+        );
+        const winner = sorted[0];
+        const summary = document.createElement("p");
+        summary.className = "compare-summary";
+        summary.textContent = "Highest average views in the latest 10 uploads: " +
+          winner.channel.title + " (" + number(winner.stats.averageRecentViews) + " views).";
+        compareResults.append(summary);
+
+        const tableWrap = document.createElement("div");
+        tableWrap.className = "compare-table-wrap";
+        const table = document.createElement("table");
+        table.className = "compare-table";
+        const headings = ["Channel", "Subscribers", "Total views", "Videos", "Avg. recent views", "Engagement"];
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        headings.forEach(label => {
+          const th = document.createElement("th");
+          th.textContent = label;
+          headRow.append(th);
+        });
+        thead.append(headRow);
+        const tbody = document.createElement("tbody");
+        sorted.forEach(result => {
+          const row = document.createElement("tr");
+          const values = [
+            result.channel.title,
+            result.stats.subscriberCountHidden ? "Hidden" : number(result.stats.subscribers),
+            number(result.stats.totalViews),
+            number(result.stats.videoCount),
+            number(result.stats.averageRecentViews),
+            result.stats.recentEngagementRate + "%"
+          ];
+          values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.append(cell);
+          });
+          tbody.append(row);
+        });
+        table.append(thead, tbody);
+        tableWrap.append(table);
+        compareResults.append(tableWrap);
+
+        const note = document.createElement("p");
+        note.className = "hint";
+        note.textContent = "Comparison is based on public channel statistics and each channel's latest available uploads. Engagement rate is calculated from likes and comments divided by views. It is not a private YouTube Analytics metric.";
+        compareResults.append(note);
+        compareMessage.textContent = "Comparison complete. " + responses.length + " channels analyzed.";
+      } catch (error) {
+        compareMessage.textContent = error.message || "Comparison failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   const authMessage = $("#auth-message");
   const authForms = $("#auth-forms");
   const accountState = $("#account-state");
