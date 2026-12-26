@@ -608,6 +608,95 @@
     });
   }
 
+  // AI SEO Analyzer: evaluates metadata and returns practical, non-guaranteed improvements.
+  const seoForm = $("#seo-form");
+  const seoMessage = $("#seo-message");
+  const seoResults = $("#seo-results");
+  if (seoForm) {
+    seoForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = $("#seo-title").value.trim();
+      const description = $("#seo-description").value.trim();
+      const tags = $("#seo-tags").value.trim();
+      const keyword = $("#seo-keyword").value.trim();
+      if (!title || !description || !keyword) {
+        seoMessage.textContent = "Enter a video title, description and primary keyword.";
+        return;
+      }
+      const button = seoForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      seoMessage.textContent = "AI is reviewing your metadata and preparing SEO improvements…";
+      seoResults.replaceChildren();
+      try {
+        const { data: sessionData } = await client?.auth.getSession() || {};
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) throw new Error("Please sign in before running the AI SEO Analyzer.");
+        const response = await fetch("/api/seo-analyzer", {
+          method: "POST",
+          headers: { "content-type": "application/json", "authorization": "Bearer " + accessToken },
+          body: JSON.stringify({ title, description, tags, keyword })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "SEO analysis failed.");
+        const report = result.analysis;
+        const score = document.createElement("p");
+        score.className = "seo-score";
+        score.textContent = "AI SEO review: " + report.score + "/100 · " + (report.verdict || "Optimization review");
+        seoResults.append(score);
+        const sections = [
+          ["Overall assessment", report.assessment],
+          ["Title improvements", report.titleFeedback],
+          ["Description improvements", report.descriptionFeedback],
+          ["Keyword strategy", report.keywordStrategy],
+          ["Recommended tags", Array.isArray(report.recommendedTags) ? report.recommendedTags.join(", ") : report.recommendedTags],
+          ["Suggested title", report.suggestedTitle],
+          ["Improved description", report.improvedDescription],
+          ["Priority actions", Array.isArray(report.priorityActions) ? report.priorityActions : []]
+        ];
+        sections.forEach(([label, value]) => {
+          if (!value || (Array.isArray(value) && !value.length)) return;
+          const block = document.createElement("article");
+          block.className = "seo-result-card";
+          const heading = document.createElement("h3");
+          heading.textContent = label;
+          block.append(heading);
+          if (Array.isArray(value)) {
+            const list = document.createElement("ol");
+            value.forEach(entry => { const li = document.createElement("li"); li.textContent = entry; list.append(li); });
+            block.append(list);
+          } else {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = value;
+            block.append(paragraph);
+          }
+          if (label === "Suggested title" || label === "Improved description" || label === "Recommended tags") {
+            const copy = document.createElement("button");
+            copy.type = "button";
+            copy.className = "studio-copy";
+            copy.textContent = "Copy";
+            copy.addEventListener("click", async () => {
+              try { await navigator.clipboard.writeText(String(value)); copy.textContent = "Copied"; }
+              catch { copy.textContent = "Select text to copy"; }
+            });
+            block.append(copy);
+          }
+          seoResults.append(block);
+        });
+        const note = document.createElement("p");
+        note.className = "hint";
+        note.textContent = "AI suggestions are editorial guidance, not a ranking guarantee. Search and recommendation systems consider many signals, and tags usually play a limited role.";
+        seoResults.append(note);
+        const saved = await saveReport("SEO analysis: " + title, null, "seo_analysis", { title, description, tags, keyword, analysis: report, model: result.model });
+        seoMessage.textContent = "SEO analysis complete." + (saved ? " Report saved to your account." : "");
+      } catch (error) {
+        seoMessage.textContent = error.message || "SEO analysis failed. Please retry.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+
   const authMessage = $("#auth-message");
   const authForms = $("#auth-forms");
   const accountState = $("#account-state");
