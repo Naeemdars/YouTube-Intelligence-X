@@ -308,6 +308,27 @@
   const studioMessage = $("#studio-message");
   const studioResults = $("#studio-results");
   const numberForStudio = value => Number(value || 0).toLocaleString();
+  function createScriptOutline({ topic, title, audience, format }) {
+    const framing = {
+      experiment: "Treat this as a fair test. Explain the rules, show the process and report the real outcome.",
+      tutorial: "Teach one step at a time. Demonstrate each step and explain the common mistake to avoid.",
+      review: "Set clear evaluation criteria, test each one and separate measured results from personal opinion.",
+      story: "Build a timeline around the central question, with context, turning points and a grounded conclusion.",
+      list: "Preview the list, explain each point with an example and make the most useful takeaway memorable."
+    }[format] || "Explain the topic clearly with examples and a useful conclusion.";
+    return {
+      title,
+      sections: [
+        { heading: "Cold open", time: "0:00–0:20", copy: "Start with a striking but truthful moment related to " + topic + ". Show the result, problem or question. Promise what viewers will understand by the end. Avoid a long greeting.", visual: "The strongest real result, close-up or quick sequence that represents the video." },
+        { heading: "Set the context", time: "0:20–1:00", copy: "Introduce " + topic + " in simple language for " + audience + ". Explain why it matters, what viewers often misunderstand and what this video will cover.", visual: "Presenter on camera, simple labels and a short context montage." },
+        { heading: "The central question", time: "1:00–1:40", copy: "State the main question behind the title: “" + title + "”. Explain the criteria you will use to answer it. " + framing, visual: "On-screen question, checklist or comparison criteria." },
+        { heading: "Main section 1: the basics", time: "1:40–3:00", copy: "Explain the first important idea. Use one concrete example, show the process and clarify any terms a beginner may not know.", visual: "Screen recording, demonstration, diagram or relevant original footage." },
+        { heading: "Main section 2: evidence and detail", time: "3:00–4:30", copy: "Add the strongest evidence, comparison or story development. Address one likely objection and distinguish facts from assumptions.", visual: "Side-by-side comparison, source references, test footage or timeline." },
+        { heading: "Main section 3: result or practical takeaway", time: "4:30–6:00", copy: "Show what the evidence means in practice. Explain what worked, what did not and who may benefit. Do not exaggerate the result.", visual: "Final result, summary graphic or step-by-step recap." },
+        { heading: "Conclusion and CTA", time: "6:00–7:00", copy: "Answer the opening question directly. Recap the three most useful points, then ask one relevant question to invite comments and suggest a closely related next video.", visual: "Presenter delivers the conclusion, with a simple end screen pointing to the next video." }
+      ]
+    };
+  }
   if (studioForm) {
     studioForm.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -508,7 +529,70 @@
           }
         });
         promptDetails.append(promptSummary, promptText, copy);
-        card.append(top, hook, visual, overlay, promptDetails);
+        const scriptButton = document.createElement("button");
+        scriptButton.type = "button";
+        scriptButton.className = "studio-copy";
+        scriptButton.textContent = "Build video script from this title";
+        scriptButton.addEventListener("click", async () => {
+          scriptButton.disabled = true;
+          scriptButton.textContent = "Building script…";
+          const script = createScriptOutline({
+            topic: cleanTopic, title: concept.title, audience, format
+          });
+          let scriptPanel = card.querySelector(".script-output");
+          if (!scriptPanel) {
+            scriptPanel = document.createElement("section");
+            scriptPanel.className = "script-output";
+            card.append(scriptPanel);
+          }
+          scriptPanel.replaceChildren();
+          const scriptHeading = document.createElement("h4");
+          scriptHeading.textContent = "Video script blueprint";
+          scriptPanel.append(scriptHeading);
+          const scriptIntro = document.createElement("p");
+          scriptIntro.className = "hint";
+          scriptIntro.textContent = "Template-assisted 6–8 minute structure. Expand each beat with your own examples, footage and verified facts.";
+          scriptPanel.append(scriptIntro);
+          script.sections.forEach(section => {
+            const block = document.createElement("article");
+            block.className = "script-beat";
+            const heading = document.createElement("h5");
+            heading.textContent = section.heading + " · " + section.time;
+            const body = document.createElement("p");
+            body.textContent = section.copy;
+            const visual = document.createElement("p");
+            visual.textContent = "Visual / B-roll: " + section.visual;
+            block.append(heading, body, visual);
+            scriptPanel.append(block);
+          });
+          const ending = document.createElement("p");
+          ending.textContent = "Production reminder: verify every factual claim, use original footage or properly licensed assets, and make sure the finished video delivers the promise in the title.";
+          scriptPanel.append(ending);
+          const copyScript = document.createElement("button");
+          copyScript.type = "button";
+          copyScript.className = "studio-copy";
+          copyScript.textContent = "Copy script blueprint";
+          copyScript.addEventListener("click", async () => {
+            const text = script.title + "\\n\\n" + script.sections.map(section =>
+              section.heading + " (" + section.time + ")\\n" + section.copy + "\\nVisual / B-roll: " + section.visual
+            ).join("\\n\\n");
+            try {
+              await navigator.clipboard.writeText(text);
+              copyScript.textContent = "Copied";
+            } catch {
+              copyScript.textContent = "Copy unavailable. Select the script text.";
+            }
+          });
+          scriptPanel.append(copyScript);
+          const savedScript = await saveReport("Video script: " + cleanTopic, null, "script_blueprint", {
+            topic: cleanTopic, audience, format, selectedTitle: concept.title, ...script
+          });
+          if (savedScript) studioMessage.textContent = "Script blueprint created and saved to your account.";
+          else studioMessage.textContent = "Script blueprint created. Sign in to save it.";
+          scriptButton.textContent = "Refresh script blueprint";
+          scriptButton.disabled = false;
+        });
+        card.append(top, hook, visual, overlay, promptDetails, scriptButton);
         studioResults.append(card);
       });
       studioMessage.textContent = "Created 10 concept directions for " + audience +
