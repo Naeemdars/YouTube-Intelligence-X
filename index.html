@@ -102,7 +102,29 @@
       <div id="studio-results" class="studio-results" aria-live="polite"></div>
     </section>
 
-    <section class="seo-panel" aria-labelledby="seo-title-heading">
+
+    <section class="retention-panel" aria-labelledby="retention-title">
+      <div class="section-heading"><div><p class="eyebrow">VIEWER EXPERIENCE & STORY PACING</p><h2 id="retention-title">Retention Analyst</h2></div><span class="count">SCRIPT AUDIT</span></div>
+      <p class="retention-intro">Paste your script or transcript to find weak openings, slow sections, missing payoffs and opportunities to keep viewers watching. Add your own YouTube Analytics observations if available.</p>
+      <form id="retention-form" class="retention-form">
+        <label for="retention-video-title">Video title (optional)</label>
+        <input id="retention-video-title" maxlength="160" placeholder="What is this video about?">
+        <div class="retention-fields">
+          <div><label for="retention-audience">Target audience (optional)</label><input id="retention-audience" maxlength="120" placeholder="Beginners, creators, students..."></div>
+          <div><label for="retention-format">Video format</label><select id="retention-format"><option>General</option><option>Tutorial / how-to</option><option>Story / documentary</option><option>Entertainment</option><option>Review / comparison</option><option>Commentary</option><option>Short-form video</option></select></div>
+        </div>
+        <label for="retention-duration">Target video length</label>
+        <select id="retention-duration"><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="8" selected>8 minutes</option><option value="10">10 minutes</option><option value="12">12 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select>
+        <label for="retention-script">Video script or transcript</label>
+        <textarea id="retention-script" rows="9" maxlength="14000" placeholder="Paste at least 250 characters of your script or transcript..." required></textarea>
+        <label for="retention-notes">Your actual YouTube Analytics observations (optional)</label>
+        <textarea id="retention-notes" rows="3" maxlength="3000" placeholder="Example: 65% still watching at 0:30; biggest drop between 1:20 and 1:50. Only add figures you can see in your own Analytics."></textarea>
+        <button type="submit">Analyze viewer retention</button>
+      </form>
+      <p id="retention-message" class="hint" role="status" aria-live="polite">Sign in to run an AI audit and save the report. Without your private Analytics data, this tool reviews the script rather than measuring actual viewer retention.</p>
+      <div id="retention-results" class="retention-results" aria-live="polite"></div>
+    </section>
+\n    <section class="seo-panel" aria-labelledby="seo-title-heading">
       <div class="section-heading"><div><p class="eyebrow">AI SEARCH OPTIMIZATION</p><h2 id="seo-title-heading">AI YouTube SEO Analyzer</h2></div><span class="count">METADATA REVIEW</span></div>
       <p class="seo-intro">Review your title, description, tags and primary keyword. Get a practical score, rewritten metadata and prioritized improvements.</p>
       <form id="seo-form" class="seo-form">
