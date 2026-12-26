@@ -157,6 +157,147 @@
     });
   }
 
+
+  // Video Opportunity Finder: analyzes public recent uploads from 2-5 channels.
+  const opportunityForm = $("#opportunity-form");
+  const opportunityInput = $("#opportunity-input");
+  const opportunityMessage = $("#opportunity-message");
+  const opportunityResults = $("#opportunity-results");
+
+  if (opportunityForm) {
+    opportunityForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const channels = opportunityInput.value.split(/[\\n,]/).map(value => value.trim()).filter(Boolean);
+      if (channels.length < 2 || channels.length > 5) {
+        opportunityMessage.textContent = "Enter between 2 and 5 channel URLs or @handles.";
+        opportunityResults.replaceChildren();
+        return;
+      }
+      if (channels.some(channel => !validChannel(channel))) {
+        opportunityMessage.textContent = "One or more entries do not look like a valid YouTube channel URL or @handle.";
+        opportunityResults.replaceChildren();
+        return;
+      }
+
+      const button = opportunityForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      opportunityMessage.textContent = "Scanning recent uploads and comparing performance patterns…";
+      opportunityResults.replaceChildren();
+      try {
+        const response = await fetch("/api/video-opportunities", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ channels })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Opportunity analysis failed.");
+
+        const number = value => Number(value || 0).toLocaleString();
+        const heading = (label) => {
+          const h = document.createElement("h3");
+          h.className = "opportunity-subtitle";
+          h.textContent = label;
+          opportunityResults.append(h);
+        };
+        const summary = document.createElement("p");
+        summary.className = "opportunity-summary";
+        summary.textContent = "Analyzed " + result.channels.reduce((sum, item) => sum + item.videosAnalyzed, 0) +
+          " recent videos across " + result.channels.length + " channels. Found " + result.standoutVideos.length +
+          " standout performers in this sample.";
+        opportunityResults.append(summary);
+
+        heading("Channel scan");
+        const channelGrid = document.createElement("div");
+        channelGrid.className = "opportunity-channel-grid";
+        result.channels.forEach(item => {
+          const card = document.createElement("article");
+          card.className = "opportunity-mini-card";
+          const title = document.createElement("b");
+          title.textContent = item.channel.title;
+          const meta = document.createElement("p");
+          meta.textContent = item.videosAnalyzed + " videos analyzed · Median " + number(item.baselineViewsPerDay) + " views/day";
+          card.append(title, meta);
+          channelGrid.append(card);
+        });
+        opportunityResults.append(channelGrid);
+
+        heading("Videos outperforming their channel baseline");
+        if (!result.standoutVideos.length) {
+          const empty = document.createElement("p");
+          empty.className = "hint";
+          empty.textContent = "No clear standouts found in this sample. Try channels with more recent uploads.";
+          opportunityResults.append(empty);
+        } else {
+          const list = document.createElement("div");
+          list.className = "opportunity-video-list";
+          result.standoutVideos.slice(0, 10).forEach(video => {
+            const item = document.createElement("article");
+            item.className = "opportunity-video";
+            const title = document.createElement("b");
+            title.textContent = video.title;
+            const meta = document.createElement("p");
+            meta.textContent = video.channelTitle + " · " + number(video.views) + " total views · " +
+              number(video.viewsPerDay) + " views/day · " + video.performanceIndex + "x channel baseline";
+            const link = document.createElement("a");
+            link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(video.videoId);
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Watch video";
+            item.append(title, meta, link);
+            list.append(item);
+          });
+          opportunityResults.append(list);
+        }
+
+        heading("Recurring topics and title patterns");
+        const patternGrid = document.createElement("div");
+        patternGrid.className = "opportunity-pattern-grid";
+        (result.recurringTopics || []).forEach(topic => {
+          const chip = document.createElement("span");
+          chip.className = "opportunity-chip";
+          chip.textContent = topic.topic + " · " + topic.mentions + " mentions";
+          patternGrid.append(chip);
+        });
+        (result.titlePatterns || []).forEach(pattern => {
+          const chip = document.createElement("span");
+          chip.className = "opportunity-chip";
+          chip.textContent = pattern.name + " · " + pattern.count;
+          patternGrid.append(chip);
+        });
+        if (!patternGrid.childElementCount) {
+          const empty = document.createElement("p");
+          empty.className = "hint";
+          empty.textContent = "Not enough repeated title patterns were found yet.";
+          opportunityResults.append(empty);
+        } else opportunityResults.append(patternGrid);
+
+        heading("10 content ideas to test");
+        const ideas = document.createElement("ol");
+        ideas.className = "opportunity-ideas";
+        result.ideas.forEach(idea => {
+          const item = document.createElement("li");
+          const title = document.createElement("b");
+          title.textContent = idea.title;
+          const detail = document.createElement("p");
+          detail.textContent = idea.angle + " Research signal: " + idea.basedOn + ".";
+          item.append(title, detail);
+          ideas.append(item);
+        });
+        opportunityResults.append(ideas);
+
+        const note = document.createElement("p");
+        note.className = "hint";
+        note.textContent = result.analysisNote;
+        opportunityResults.append(note);
+        opportunityMessage.textContent = "Opportunity scan complete. Review the signals and choose ideas that fit your audience.";
+      } catch (error) {
+        opportunityMessage.textContent = error.message || "Opportunity analysis failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   const authMessage = $("#auth-message");
   const authForms = $("#auth-forms");
   const accountState = $("#account-state");
