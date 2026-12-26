@@ -57,45 +57,66 @@ function parseReport(raw) {
 
 
 function parseTextReport(raw) {
-  const text = String(raw || "").replace(/\r/g, "").trim();
-  const headings = {
-    assessment: ["overall assessment", "assessment"],
-    titleFeedback: ["title feedback", "title improvements"],
-    descriptionFeedback: ["description feedback", "description improvements"],
-    keywordStrategy: ["keyword strategy"],
-    recommendedTags: ["recommended tags", "tags"],
-    suggestedTitle: ["suggested title", "optimized title"],
-    improvedDescription: ["improved description", "rewritten description"],
-    priorityActions: ["priority actions", "action plan", "next steps"]
-  };
-  const lines = text.split("\n");
-  const found = {};
-  let current = null;
-  for (const line of lines) {
-    const clean = line.trim().replace(/^#{1,6}\s*/, "").replace(/^\*\*/, "").replace(/\*\*:?$/, "").replace(/:$/, "").trim().toLowerCase();
-    let matched = null;
-    for (const [key, names] of Object.entries(headings)) {
-      if (names.includes(clean)) { matched = key; break; }
-    }
-    if (matched) { current = matched; found[current] = []; continue; }
-    if (current) found[current].push(line.replace(/^\s*[-*•]\s*/, "").trim());
+  const text = String(raw || "").replace(/\r/g, "").replace(/\u0000/g, "").trim();
+  const labels = [
+    ["score", "seo\\s+score"],
+    ["verdict", "verdict"],
+    ["assessment", "overall\\s+assessment|assessment"],
+    ["titleFeedback", "title\\s+feedback|title\\s+improvements"],
+    ["descriptionFeedback", "description\\s+feedback|description\\s+improvements"],
+    ["keywordStrategy", "keyword\\s+strategy"],
+    ["recommendedTags", "recommended\\s+tags"],
+    ["suggestedTitle", "suggested\\s+title|optimized\\s+title"],
+    ["improvedDescription", "improved\\s+description|rewritten\\s+description"],
+    ["priorityActions", "priority\\s+actions|action\\s+plan|next\\s+steps"]
+  ];
+  const alternatives = labels.map(([, pattern]) => "(?:" + pattern + ")").join("|");
+  const headingPattern = new RegExp("(?:^|[\\n]|\\s)(?:#{1,6}\\s*)?(?:\\*\\*)?(" + alternatives + ")(?:\\*\\*)?\\s*[:=-]\\s*", "gi");
+  const matches = [];
+  let match;
+  while ((match = headingPattern.exec(text)) !== null) {
+    const label = match[1].toLowerCase().replace(/\\s+/g, " ");
+    const entry = labels.find(([, pattern]) => new RegExp("^(?:" + pattern + ")$", "i").test(label));
+    if (entry) matches.push({ key: entry[0], start: match.index, contentStart: headingPattern.lastIndex });
+    if (match[0].length === 0) headingPattern.lastIndex++;
   }
-  const value = key => (found[key] || []).join("\n").trim();
-  const scoreMatch = text.match(/(?:seo\s*)?(?:score|rating)\s*[:=-]?\s*(\d{1,3})\s*(?:\/\s*100)?/i) ||
-    text.match(/\b(\d{1,3})\s*\/\s*100\b/);
-  const tagsText = value("recommendedTags");
-  const actionsText = value("priorityActions");
+
+  const sections = {};
+  for (let i = 0; i < matches.length; i++) {
+    const item = matches[i];
+    const end = i + 1 < matches.length ? matches[i + 1].start : text.length;
+    const content = text.slice(item.contentStart, end)
+      .replace(/^\\s*\\([^)]*\\)\\s*/, "")
+      .replace(/\\s+/g, " ")
+      .replace(/^\\s+|\\s+$/g, "")
+      .replace(/\\*\\*/g, "")
+      .trim();
+    if (content && !sections[item.key]) sections[item.key] = content;
+  }
+
+  const clean = value => String(value || "").replace(/^\\s*[-*•]+\\s*/, "").replace(/\\s+/g, " ").trim();
+  const scoreText = sections.score || "";
+  const scoreMatch = scoreText.match(/(\\d{1,3})\\s*(?:\\/\\s*100)?/) ||
+    text.match(/\\b(\\d{1,3})\\s*\\/\\s*100\\b/);
+  const splitItems = value => String(value || "")
+    .split(/(?:\\s*,\\s*|\\s+(?=\\d+[.)]\\s)|\\s*\\n\\s*)/)
+    .map(clean).filter(Boolean);
+  const actions = String(sections.priorityActions || "")
+    .split(/(?=\\b\\d+[.)]\\s*)|\\s*;\\s*/)
+    .map(clean).filter(Boolean).map(x => x.replace(/^\\d+[.)]\\s*/, ""));
+  const parsedAny = matches.length > 0;
+
   return {
     score: scoreMatch ? Math.min(100, Number(scoreMatch[1])) : 0,
-    verdict: (text.match(/verdict\s*[:=-]\s*(.+)/i) || [])[1]?.trim() || "Text report generated",
-    assessment: value("assessment") || text.slice(0, 3000),
-    titleFeedback: value("titleFeedback"),
-    descriptionFeedback: value("descriptionFeedback"),
-    keywordStrategy: value("keywordStrategy"),
-    recommendedTags: tagsText ? tagsText.split(/[,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 15) : [],
-    suggestedTitle: value("suggestedTitle"),
-    improvedDescription: value("improvedDescription"),
-    priorityActions: actionsText ? actionsText.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 6) : []
+    verdict: clean(sections.verdict) || "Text report generated",
+    assessment: clean(sections.assessment) || (!parsedAny ? text.slice(0, 3000) : ""),
+    titleFeedback: clean(sections.titleFeedback),
+    descriptionFeedback: clean(sections.descriptionFeedback),
+    keywordStrategy: clean(sections.keywordStrategy),
+    recommendedTags: splitItems(sections.recommendedTags).slice(0, 15),
+    suggestedTitle: clean(sections.suggestedTitle),
+    improvedDescription: clean(sections.improvedDescription),
+    priorityActions: actions.slice(0, 6)
   };
 }
 
