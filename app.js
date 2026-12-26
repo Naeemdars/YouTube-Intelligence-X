@@ -989,7 +989,7 @@
       }
       const button = growthForm.querySelector('button[type="submit"]');
       button.disabled = true;
-      growthMessage.textContent = "Reviewing recent channel performance and building a 30-day growth experiment plan…";
+      growthMessage.textContent = /^https?:\/\//i.test(channel) && /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)/i.test(channel) ? "Auditing the selected video and reviewing its channel’s recent public uploads…" : "Reviewing recent channel performance and building a 30-day growth experiment plan…";
       growthResults.replaceChildren();
       try {
         const requestPlan = accessToken => fetch("/api/growth-strategist", {
