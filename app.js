@@ -957,6 +957,79 @@
 
 
 
+
+  // Growth Strategist: AI-generated channel experiments grounded in recent public uploads.
+  const growthForm = $("#growth-form");
+  const growthMessage = $("#growth-message");
+  const growthResults = $("#growth-results");
+  if (growthForm) {
+    growthForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const channel = $("#growth-channel").value.trim();
+      const goal = $("#growth-goal").value;
+      const audience = $("#growth-audience").value.trim();
+      const capacity = $("#growth-capacity").value;
+      if (!channel || !validChannel(channel)) {
+        growthMessage.textContent = "Enter a valid YouTube channel URL or @handle.";
+        return;
+      }
+      if (!client) {
+        growthMessage.textContent = "Secure sign-in is still loading. Refresh the page and try again.";
+        return;
+      }
+      let { data: sessionData } = await client.auth.getSession();
+      let token = sessionData?.session?.access_token;
+      if (!token) {
+        const refreshed = await client.auth.refreshSession();
+        token = refreshed.data?.session?.access_token || null;
+      }
+      if (!token) {
+        growthMessage.textContent = "Your sign-in could not be refreshed. Please sign in again.";
+        return;
+      }
+      const button = growthForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      growthMessage.textContent = "Reviewing recent channel performance and building a 30-day growth experiment plan…";
+      growthResults.replaceChildren();
+      try {
+        const requestPlan = accessToken => fetch("/api/growth-strategist", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: "Bearer " + accessToken },
+          body: JSON.stringify({ channel, goal, audience, capacity })
+        });
+        let response = await requestPlan(token);
+        if (response.status === 401) {
+          const refreshed = await client.auth.refreshSession();
+          const freshToken = refreshed.data?.session?.access_token;
+          if (freshToken) response = await requestPlan(freshToken);
+        }
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Growth strategy failed.");
+        const report = document.createElement("article");
+        report.className = "growth-report";
+        const heading = document.createElement("h3");
+        heading.textContent = "30-day growth strategy for " + result.channel.title;
+        const meta = document.createElement("p");
+        meta.className = "hint";
+        meta.textContent = result.goalLabel + " · " + result.sampleSize + " recent public uploads reviewed · " + result.capacityLabel;
+        const body = document.createElement("pre");
+        body.textContent = result.strategy;
+        report.append(heading, meta, body);
+        growthResults.append(report);
+        const saved = await saveReport("Growth strategy: " + result.channel.title, result.channel.id, "growth_strategy", {
+          channel: result.channel, goal, audience, capacity, sampleSize: result.sampleSize,
+          recentVideos: result.recentVideos, strategy: result.strategy, model: result.model,
+          methodology: result.methodology, generatedAt: result.generatedAt
+        });
+        growthMessage.textContent = "Growth strategy complete." + (saved ? " Report saved to your account." : " Report generated. Sign in to save it.");
+      } catch (error) {
+        growthMessage.textContent = error.message || "Growth strategy failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   // Retention Analyst: AI-assisted script audit, not private retention measurement.
   const retentionForm = $("#retention-form");
   const retentionMessage = $("#retention-message");
@@ -1066,6 +1139,7 @@
       niche_research: "Niche Researcher",
       trend_hunter: "Trend Hunter",
       retention_analyst: "Retention Analyst",
+      growth_strategy: "Growth Strategist",
       video_opportunity: "Trend Hunter",
       ai_script: "Script Architect",
       title_thumbnail_studio: "Title & Thumbnail Studio",
