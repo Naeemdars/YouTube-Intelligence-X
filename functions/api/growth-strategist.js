@@ -46,7 +46,7 @@ export async function onRequestPost({ request, env }) {
     else if (input.startsWith("@")) handle = input.slice(1);
     else if (/^https?:\/\//i.test(input)) {
       const url = new URL(input);
-      if (!/(^|\\.)youtube\\.com$/i.test(url.hostname)) return json({ error: "Use a youtube.com channel URL." }, 400);
+      if (!/(^|\.)youtube\.com$/i.test(url.hostname)) return json({ error: "Use a youtube.com channel URL." }, 400);
       const parts = url.pathname.split("/").filter(Boolean);
       if (parts[0] === "channel" && parts[1]) channelId = parts[1];
       else if (parts[0]?.startsWith("@")) handle = parts[0].slice(1);
