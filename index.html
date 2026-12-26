@@ -65,6 +65,24 @@
       <p id="studio-message" class="hint" role="status" aria-live="polite">Tip: a specific topic produces stronger concepts than a broad niche name.</p>
       <div id="studio-results" class="studio-results" aria-live="polite"></div>
     </section>
+
+    <section class="seo-panel" aria-labelledby="seo-title-heading">
+      <div class="section-heading"><div><p class="eyebrow">AI SEARCH OPTIMIZATION</p><h2 id="seo-title-heading">AI YouTube SEO Analyzer</h2></div><span class="count">METADATA REVIEW</span></div>
+      <p class="seo-intro">Review your title, description, tags and primary keyword. Get a practical score, rewritten metadata and prioritized improvements.</p>
+      <form id="seo-form" class="seo-form">
+        <label for="seo-title">Video title</label>
+        <input id="seo-title" maxlength="120" placeholder="Enter your current YouTube title" required>
+        <label for="seo-description">Video description</label>
+        <textarea id="seo-description" rows="5" maxlength="5000" placeholder="Paste your video description" required></textarea>
+        <label for="seo-tags">Current tags (comma-separated, optional)</label>
+        <input id="seo-tags" maxlength="1000" placeholder="tutorial, beginner guide, ...">
+        <label for="seo-keyword">Primary keyword or search phrase</label>
+        <input id="seo-keyword" maxlength="100" placeholder="What should viewers search to find this video?" required>
+        <button type="submit">Analyze SEO with AI</button>
+      </form>
+      <p id="seo-message" class="hint" role="status" aria-live="polite">Sign in to run an analysis and save the report.</p>
+      <div id="seo-results" class="seo-results" aria-live="polite"></div>
+    </section>
     <section class="account-panel" aria-labelledby="account-title">
       <div class="account-copy"><p class="eyebrow">YOUR WORKSPACE</p><h2 id="account-title">Sign in to save your research</h2><p class="account-sub">Create an account or sign in to view your saved reports. Your records are protected by database row-level security.</p></div>
       <div id="auth-forms" class="auth-forms">
@@ -96,6 +114,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
