@@ -63,6 +63,154 @@
   });
 
 
+
+  // Niche Researcher: directional demand and competition signals from public YouTube data.
+  const nicheForm = $("#niche-form");
+  const nicheMessage = $("#niche-message");
+  const nicheResults = $("#niche-results");
+  if (nicheForm) {
+    nicheForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const niche = $("#niche-input").value.trim();
+      const audience = $("#niche-audience").value.trim();
+      const region = $("#niche-region").value;
+      const days = Number($("#niche-days").value);
+      if (niche.length < 2) {
+        nicheMessage.textContent = "Enter a niche or topic with at least 2 characters.";
+        return;
+      }
+      const button = nicheForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+      nicheMessage.textContent = "Researching recent videos, creator competition and recurring subtopics…";
+      nicheResults.replaceChildren();
+      try {
+        const response = await fetch("/api/niche-research", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ niche, audience, region, days })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Niche research failed.");
+        const number = value => Number(value || 0).toLocaleString();
+        const heading = label => {
+          const h = document.createElement("h3");
+          h.className = "niche-subtitle";
+          h.textContent = label;
+          nicheResults.append(h);
+        };
+        if (!result.sampleSize) {
+          const empty = document.createElement("p");
+          empty.className = "hint";
+          empty.textContent = result.analysisNote || "No public video sample was found. Try a broader phrase.";
+          nicheResults.append(empty);
+          nicheMessage.textContent = "No matching sample found. Try a broader niche phrase or a longer window.";
+          return;
+        }
+        const score = document.createElement("div");
+        score.className = "niche-score";
+        const scoreTitle = document.createElement("b");
+        scoreTitle.textContent = "Opportunity signal: " + result.opportunityScore + "/100 · " + result.opportunityBand;
+        const scoreNote = document.createElement("span");
+        scoreNote.textContent = result.niche + " · " + result.sampleSize + " public videos · " + result.region + " · " + result.days + " days";
+        score.append(scoreTitle, scoreNote);
+        nicheResults.append(score);
+
+        const metrics = [
+          ["Median views", number(result.metrics.medianViews)],
+          ["Median views/day", number(result.metrics.medianViewsPerDay)],
+          ["Average engagement", result.metrics.averageEngagementRate + "%"],
+          ["Creators sampled", number(result.metrics.activeCreators)],
+          ["Smaller creator share", result.metrics.smallCreatorShare + "%"]
+        ];
+        const metricGrid = document.createElement("div");
+        metricGrid.className = "niche-metrics";
+        metrics.forEach(([label, value]) => {
+          const card = document.createElement("article");
+          card.className = "niche-metric";
+          const strong = document.createElement("b");
+          strong.textContent = value;
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          card.append(strong, caption);
+          metricGrid.append(card);
+        });
+        nicheResults.append(metricGrid);
+
+        heading("Recurring subtopics in the sample");
+        if (result.subtopics.length) {
+          const chips = document.createElement("div");
+          chips.className = "niche-chips";
+          result.subtopics.forEach(item => {
+            const chip = document.createElement("span");
+            chip.className = "opportunity-chip";
+            chip.textContent = item.topic + " · " + item.mentions + " videos";
+            chips.append(chip);
+          });
+          nicheResults.append(chips);
+        } else {
+          const note = document.createElement("p");
+          note.className = "hint";
+          note.textContent = "No repeated title terms appeared often enough in this sample.";
+          nicheResults.append(note);
+        }
+
+        heading("Creators appearing in the sample");
+        const creators = document.createElement("div");
+        creators.className = "niche-creators";
+        result.channels.forEach(channel => {
+          const item = document.createElement("a");
+          item.className = "niche-creator";
+          item.href = channel.url;
+          item.target = "_blank";
+          item.rel = "noopener noreferrer";
+          item.textContent = channel.title + " · " + (channel.hiddenSubscribers ? "Subscribers hidden" : number(channel.subscribers) + " subscribers");
+          creators.append(item);
+        });
+        nicheResults.append(creators);
+
+        heading("Top observed videos");
+        const videos = document.createElement("div");
+        videos.className = "niche-video-list";
+        result.videos.slice(0, 8).forEach(video => {
+          const item = document.createElement("article");
+          item.className = "niche-video";
+          const title = document.createElement("b");
+          title.textContent = video.title;
+          const meta = document.createElement("p");
+          meta.textContent = video.channelTitle + " · " + number(video.views) + " views · " + number(video.viewsPerDay) + " views/day · " + video.engagementRate + "% engagement";
+          const link = document.createElement("a");
+          link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(video.videoId);
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Watch video";
+          item.append(title, meta, link);
+          videos.append(item);
+        });
+        nicheResults.append(videos);
+
+        heading("Research recommendations");
+        const list = document.createElement("ol");
+        result.recommendations.forEach(value => {
+          const item = document.createElement("li");
+          item.textContent = value;
+          list.append(item);
+        });
+        nicheResults.append(list);
+        const methodology = document.createElement("p");
+        methodology.className = "hint";
+        methodology.textContent = result.methodology;
+        nicheResults.append(methodology);
+
+        const saved = await saveReport("Niche research: " + result.niche, null, "niche_research", result);
+        nicheMessage.textContent = "Niche research complete." + (saved ? " Report saved to your account." : " Sign in to save this report.");
+      } catch (error) {
+        nicheMessage.textContent = error.message || "Niche research failed. Please try again.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   // Competitor comparison uses the same protected server-side audit endpoint.
   const compareForm = $("#compare-form");
   const compareInput = $("#compare-input");
@@ -728,6 +876,7 @@
     }
     const agentLabels = {
       channel_audit: "Channel Auditor",
+      niche_research: "Niche Researcher",
       video_opportunity: "Trend Hunter",
       ai_script: "Script Architect",
       title_thumbnail_studio: "Title & Thumbnail Studio",
