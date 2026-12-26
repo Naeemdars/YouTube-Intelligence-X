@@ -103,6 +103,25 @@
     </section>
 
 
+
+    <section class="growth-panel" aria-labelledby="growth-title">
+      <div class="section-heading"><div><p class="eyebrow">CHANNEL EXPERIMENTS & STRATEGIC EXECUTION</p><h2 id="growth-title">Growth Strategist</h2></div><span class="count">30-DAY PLAN</span></div>
+      <p class="growth-intro">Turn public channel signals into a focused 30-day growth plan. Get prioritized experiments, publishing actions and success measures based on your recent uploads and chosen goal.</p>
+      <form id="growth-form" class="growth-form">
+        <label for="growth-channel">Your YouTube channel URL or @handle</label>
+        <input id="growth-channel" maxlength="300" placeholder="Example: @YourChannel or youtube.com/@YourChannel" required>
+        <div class="growth-fields">
+          <div><label for="growth-goal">Primary growth goal</label><select id="growth-goal"><option value="increase_reach">Increase reach and views</option><option value="improve_consistency">Build a consistent publishing habit</option><option value="grow_subscribers">Convert viewers into subscribers</option><option value="improve_engagement">Improve audience engagement</option><option value="launch_new_format">Test a new content format</option></select></div>
+          <div><label for="growth-capacity">Realistic publishing capacity</label><select id="growth-capacity"><option value="1 video per week">1 video per week</option><option value="2 videos per week" selected>2 videos per week</option><option value="3 videos per week">3 videos per week</option><option value="4 or more videos per week">4 or more videos per week</option><option value="Shorts-first, 3 to 5 per week">Shorts-first, 3 to 5 per week</option></select></div>
+        </div>
+        <label for="growth-audience">Target audience (optional)</label>
+        <input id="growth-audience" maxlength="120" placeholder="Example: beginner creators, students, small business owners">
+        <button type="submit">Build my 30-day growth plan</button>
+      </form>
+      <p id="growth-message" class="hint" role="status" aria-live="polite">Sign in to generate and save a channel-specific strategy. Uses public channel information only, not private YouTube Analytics.</p>
+      <div id="growth-results" class="growth-results" aria-live="polite"></div>
+    </section>
+
     <section class="retention-panel" aria-labelledby="retention-title">
       <div class="section-heading"><div><p class="eyebrow">VIEWER EXPERIENCE & STORY PACING</p><h2 id="retention-title">Retention Analyst</h2></div><span class="count">SCRIPT AUDIT</span></div>
       <p class="retention-intro">Paste your script or transcript to find weak openings, slow sections, missing payoffs and opportunities to keep viewers watching. Add your own YouTube Analytics observations if available.</p>
@@ -179,6 +198,6 @@
   </main>
   <footer>© <span id="year"></span> YouTube Intelligence X · Built for evidence-led creator decisions.</footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=43"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>
